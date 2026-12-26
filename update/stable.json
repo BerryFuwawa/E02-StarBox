@@ -1,8 +1,8 @@
 {
-  "version": "1.7.7",
-  "versionCode": 19,
-  "apk": "https://github.com/BerryFuwawa/E02-StarBox/releases/download/v1.7.7/E02-Starbox-v1.7.7.apk",
-  "sha256": "c6ab0db09695a54eb373bca43d4e38f59b87508137698f560d42ea8b91eab3c5",
-  "size": 11920942,
-  "notes": "修复顶部星匣图标的点击行为：先展开快捷气泡，再点击【打开 E02星匣】进入软件。点击气泡外部可收起面板，继续使用当前应用。\n\n【安装失败可以尝试使用EVCC更新或Github自行下载安装包更新。】"
+  "version": "1.8.0",
+  "versionCode": 20,
+  "apk": "https://github.com/BerryFuwawa/E02-StarBox/releases/download/v1.8.0/E02-Starbox-v1.8.0.apk",
+  "sha256": "285a7ed03c1d64db5240b24e2743e2cc94ed0ee238fd5265ed550c75966a0212",
+  "size": 39979325,
+  "notes": "1. 新增 CarPlay，支持开机后台自连、画面就绪后自动打开、全屏切换、悬浮窗返回和智能缩放适配。\n2. 高德与 Apple 地图的主屏、全屏均可向仪表和 HUD 投送基础导航。高德还可按画面识别推荐车道、红绿灯倒计时和摄像头。\n3. 优化通话、Siri、导航播报、方控和 QQ 音乐切换，音乐音量跟随手机与地图设置。\n4. 新增 Apple 镜像、视频投送、实时喊麦、USB Hub 支持和性能查看。\n5. 界面焕新，优化唤醒恢复，设置可备份到手机。「最近问题」仅存本机，可清空。\n\n首次使用 CarPlay 需自行导入有权使用的离线配对资料。\n\n【安装失败可以尝试使用EVCC更新或Github自行下载安装包更新。】"
 }
