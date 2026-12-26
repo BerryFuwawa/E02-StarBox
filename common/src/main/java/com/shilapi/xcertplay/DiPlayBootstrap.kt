@@ -7,7 +7,7 @@ import com.shilapi.xcertplay.orchestration.MfiTarget
 import java.io.File
 import java.security.MessageDigest
 
-/** Installs the private beta's experimental identity. It has no remote fallback. */
+/** Keeps an existing local identity and uses the bundled identity on a fresh install. */
 internal object DiPlayBootstrap {
     @Volatile private var ready = false
 

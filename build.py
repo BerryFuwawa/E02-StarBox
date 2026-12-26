@@ -72,7 +72,7 @@ def main():
     cli.add_argument("--gradle", default=str(root / ("gradlew.bat" if windows else "gradlew")))
     cli.add_argument("--workers", type=int, default=3)
     cli.add_argument("--frpc-source", type=Path, help="Original v1.7.7 release APK, only if both repository clients are unavailable")
-    cli.add_argument("--output", type=Path, default=root / "dist/E02-Starbox-v1.8.0-unsigned.apk")
+    cli.add_argument("--output", type=Path, default=root / "dist/E02-Starbox-v1.8.1-unsigned.apk")
     args = cli.parse_args()
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
     java = Path(os.environ["JAVA_HOME"]) / "bin"

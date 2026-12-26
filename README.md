@@ -1,12 +1,12 @@
-# E02星匣 · v1.8.0
+# E02星匣 · v1.8.1
 
 面向银河 E02 / 星舰 7 的免费开源车机工具，提供 CarPlay、仪表与 HUD 导航、媒体投送、手机助手和远程管理。项目免费提供，不对外出售。
 
-[下载 v1.8.0](https://github.com/BerryFuwawa/E02-StarBox/releases/download/v1.8.0/E02-Starbox-v1.8.0.apk) · [更新说明](docs/1.8.0更新说明.md) · [更新长图](docs/images/1.8.0/update.png) · [使用指南](docs/使用指南.md) · [源码编译](docs/编译说明.md)
+[下载 v1.8.1](https://github.com/BerryFuwawa/E02-StarBox/releases/download/v1.8.1/E02-Starbox-v1.8.1.apk) · [更新说明](docs/1.8.1更新说明.md) · [使用指南](docs/使用指南.md) · [源码编译](docs/编译说明.md)
 
 可在 EVCC 搜索「E02星匣」安装。官方旧版可直接覆盖更新。请在安全驻车时操作。
 
-**当前下载的 v1.8.0 是普通版，首次使用 CarPlay 需自行导入离线配对资料。** 打开「CarPlay → 连接检查 → 连接设置」导入，之后选择常用 iPhone 并保存共用的 Wi-Fi。打开「开机随星匣启动 CarPlay」后，星匣在后台等待网络和手机，收到投影画面后自动打开。
+**正式 APK 已预置 CarPlay 配对资料。** 第一次使用时，在车机蓝牙中配对 iPhone，然后选择常用 iPhone，保存手机与车机共用的 Wi-Fi。打开「开机随星匣启动 CarPlay」后，星匣在后台等待网络和手机，收到投影画面后自动打开。
 
 ![CarPlay 连接与显示设置](docs/images/1.8.0/carplay.png)
 
@@ -30,7 +30,7 @@
 
 ## CarPlay 配对资料声明
 
-星匣后续正式版默认预置下列两份配对资料，用户无需自行查找或导入。GitHub Releases、星匣应用内更新和 EVCC 使用同一份正式 APK。配对资料仅随完整 APK 提供，项目不提供单独下载。
+星匣正式版默认预置下列两份配对资料，用户无需自行查找或导入。GitHub Releases、星匣应用内更新和 EVCC 使用同一份正式 APK。配对资料仅随完整 APK 提供，项目不提供单独下载。
 
 | 文件 | 用途 |
 | --- | --- |
