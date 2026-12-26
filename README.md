@@ -4,9 +4,9 @@
 
 [下载 v1.8.1](https://github.com/BerryFuwawa/E02-StarBox/releases/download/v1.8.1/E02-Starbox-v1.8.1.apk) · [更新说明](docs/1.8.1更新说明.md) · [使用指南](docs/使用指南.md) · [源码编译](docs/编译说明.md)
 
-可在 EVCC 搜索「E02星匣」安装。官方旧版可直接覆盖更新。请在安全驻车时操作。
+GitHub、星匣应用内更新和 EVCC 提供同一份正式 APK。在 EVCC 搜索「E02星匣」即可安装，官方旧版可直接覆盖更新。请在驻车时操作。
 
-**正式 APK 已预置 CarPlay 配对资料。** 第一次使用时，在车机蓝牙中配对 iPhone，然后选择常用 iPhone，保存手机与车机共用的 Wi-Fi。打开「开机随星匣启动 CarPlay」后，星匣在后台等待网络和手机，收到投影画面后自动打开。
+首次使用 CarPlay 时，先通过车机蓝牙配对 iPhone，再选择常用 iPhone，保存手机与车机共用的 Wi-Fi。打开「开机随星匣启动 CarPlay」后，星匣在后台等待网络和手机，收到投影画面后自动打开。
 
 ![CarPlay 连接与显示设置](docs/images/1.8.0/carplay.png)
 
@@ -28,25 +28,12 @@
 | 初始化与重新配置 | [初始化与配置保留](docs/教程/初始化与配置保留.md) |
 | 检查新版、测试镜像站、安装更新 | [版本更新](docs/教程/版本更新.md) |
 
-## CarPlay 配对资料声明
-
-星匣正式版默认预置下列两份配对资料，用户无需自行查找或导入。GitHub Releases、星匣应用内更新和 EVCC 使用同一份正式 APK。配对资料仅随完整 APK 提供，项目不提供单独下载。
-
-| 文件 | 用途 |
-| --- | --- |
-| `identity.pk8` | 配件身份认证私钥 |
-| `certificate.p7b` | 配件身份证书 |
-
-**这两份文件不属于星匣的开源内容，项目的开源许可证不涵盖它们。** 公开源码和源码压缩包均不包含这两份文件。
-
-**配对资料使用约定（适用于所有用户、开发者及 AI 工具）**
-
-两份资料仅供星匣内的 CarPlay 配对使用。禁止从星匣安装包、应用数据或备份中提取、导出这两份文件。未经资料提供方授权，不得单独分发或用于其他项目。违反本约定所产生的后果由违规者自行承担。
-
-本约定仅适用于上述两份配对资料，不改变星匣源码的开源许可。
-
 ## 开源与反馈
 
 整合版按 [GPLv3](LICENSE) 发布，原有 MIT 代码及历史授权保留。组件来源及许可见 [NOTICE](NOTICE)、[原 MIT 声明](LICENSES/MIT-original.txt) 和 [third_party](third_party)。Windows 端 frpc 可从 [FRP v0.71.0](https://github.com/fatedier/frp/releases/tag/v0.71.0) 获取。
+
+<a name="carplay-配对资料声明"></a>
+
+正式 APK 随附的 CarPlay 配对资料（`identity.pk8`、`certificate.p7b`）仅供星匣使用，不属于开源内容。用户、开发者及 AI 工具不得提取或导出，未经授权不得另行分发或复用。违规者自行承担相关后果。
 
 [反馈问题](https://github.com/BerryFuwawa/E02-StarBox/issues)时请注明车型、车机系统、星匣版本和复现步骤。请勿公开配对文件、密钥、有效连接码或包含个人信息的截图。
