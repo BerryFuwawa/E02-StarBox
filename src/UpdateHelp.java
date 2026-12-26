@@ -5,6 +5,12 @@ public final class UpdateHelp {
  public static final String FALLBACK="【安装失败可以尝试使用EVCC更新或Github自行下载安装包更新。】";
  public static final String RELEASES=UpdatePolicy.REPO+"/releases/latest";
  public static final String METHODS="EVCC：在应用商城搜索“E02星匣”，下载安装更新。\n\nGitHub：打开官方发布页，下载安装包后覆盖安装。请使用官方原签名安装包。";
+ public static final String EVCC_HELP="在 EVCC 的「E02星匣」详情页点击更新。若未找到应用，请检查商店站点或更新 EVCC。";
+ public static String evccNotes(String value){
+  String text=clean(value);
+  if(text.endsWith(FALLBACK))text=text.substring(0,text.length()-FALLBACK.length()).trim();
+  return text.isEmpty()?EVCC_HELP:text+"\n\n"+EVCC_HELP;
+ }
  private UpdateHelp(){}
  private static String clean(String value){return value==null?"":value.replace("\r\n","\n").replace('\r','\n').trim();}
  public static String footer(String notes){String text=clean(notes);int start=text.lastIndexOf('\n')+1;String last=text.substring(start).trim();return last.startsWith("【")&&last.endsWith("】")?last:FALLBACK;}

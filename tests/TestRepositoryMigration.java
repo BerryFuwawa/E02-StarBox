@@ -5,7 +5,7 @@ public final class TestRepositoryMigration {
  private static void require(boolean b){if(!b)throw new AssertionError();}
  public static void main(String[] args){
   require(UpdatePolicy.REPO.equals("https://github.com/BerryFuwawa/E02-StarBox"));
-  require(UpdatePolicy.MANIFEST.equals("https://raw.githubusercontent.com/BerryFuwawa/E02-StarBox/main/update/stable.json"));
+  require(UpdatePolicy.MANIFEST.equals("https://raw.githubusercontent.com/BerryFuwawa/E02-StarBox/main/update/evcc.json"));
   for(String repo:new String[]{UpdatePolicy.REPO,UpdatePolicy.LEGACY_REPO}){
    String asset=repo+"/releases/download/v1.7.0/E02-Starbox-v1.7.0.apk";
    require(UpdatePolicy.url("",asset).equals(asset));
