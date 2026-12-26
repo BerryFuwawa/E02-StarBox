@@ -2,7 +2,9 @@
 
 为银河星舰 7（E02）提供 CarPlay、仪表与 HUD 双屏导航、无线投屏和远程管理。免费开源，不对外出售。
 
-[下载 v1.8.1](https://github.com/BerryFuwawa/E02-StarBox/releases/download/v1.8.1/E02-Starbox-v1.8.1.apk) · [更新说明](docs/1.8.1更新说明.md) · [使用指南](docs/使用指南.md) · [源码编译](docs/编译说明.md)
+[下载 v1.8.1](https://github.com/BerryFuwawa/E02-StarBox/releases/download/v1.8.1/E02-Starbox-v1.8.1.apk) · [更新说明](docs/1.8.1更新说明.md) · [功能速查](#功能一览) · [使用指南](docs/使用指南.md) · [源码编译](docs/编译说明.md)
+
+![E02星匣 18 项功能速览，包括 CarPlay、仪表与 HUD 导航、影音投送和车机管理](docs/images/1.8.1/features.png)
 
 ## 功能一览
 
