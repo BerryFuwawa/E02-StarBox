@@ -26,6 +26,14 @@ final class RecoveryPolicy {
     static boolean restoreChannels(RuntimePolicy.Snapshot state,boolean accepted,boolean healthy,boolean wakeRecovery) {
         return valid(state,accepted,healthy)&&(state.autoStart||background(state,wakeRecovery));
     }
+    static boolean refreshAfterReplacement(RuntimePolicy.Snapshot state, boolean wakeRecovery, String status) {
+        return state.accepted && !state.exited && state.rootAllowed && (wakeRecovery || state.autoStart)
+                && "version-mismatch".equals(status);
+    }
+    static boolean coalesceStartupRestore(boolean cold, boolean previousCold, long now, long previous) {
+        // Package/startup broadcast and accessibility binding may both start the same service.
+        return previous>=0 && now>=previous && now-previous<2000 && (!cold||previousCold);
+    }
     /** Partial wake locks and wakeup alarms would violate the safe-sleep policy. */
     // Boot services may appear late; bounded ordinary handler delays never wake the vehicle.
     static final int[] RETRY_SECONDS={1,5,15,30,60,120,300};

@@ -85,8 +85,7 @@ final class RootBootstrap {
     }
     static String script(String apk,String token,String generation)throws IOException {
         if(apk==null||!apk.startsWith("/data/app/")||!apk.endsWith("/base.apk")||invalid(apk)||token==null||!token.matches("/data/(?:user/[0-9]+|user_de/[0-9]+|data)/com\\.e02\\.rootconsole/files/bridge-token")||!RootPermit.nonce(generation))throw new IOException("Unexpected app paths");
-        String log=token.substring(0,token.lastIndexOf('/'))+"/bridge.log";
-        return "[ \"$(id -u)\" = 0 ] || exit 1; CLASSPATH="+quote(apk)+" /system/bin/setsid /system/bin/nohup /system/bin/app_process /system/bin com.e02.rootconsole.RootBridge "+quote(token)+" --managed "+quote(generation)+" > "+quote(log)+" 2>&1 < /dev/null & /system/bin/sleep 1; echo E02_STARTED";
+        return "[ \"$(id -u)\" = 0 ] || exit 1; CLASSPATH="+quote(apk)+" /system/bin/setsid /system/bin/nohup /system/bin/app_process /system/bin com.e02.rootconsole.RootBridge "+quote(token)+" --managed "+quote(generation)+" > /dev/null 2>&1 < /dev/null & /system/bin/sleep 1; echo E02_STARTED";
     }
     private static boolean invalid(String value) { return value.indexOf('\0')>=0||value.indexOf('\n')>=0||value.indexOf('\r')>=0||value.contains("/../")||value.length()>1024; }
     private static String quote(String value) { return "'"+value.replace("'","'\\''")+"'"; }

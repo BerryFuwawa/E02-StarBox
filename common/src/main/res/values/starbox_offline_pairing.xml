@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf8'?>
+<resources>
+    <string name="starbox_offline_pairing_import">Import offline pairing files</string>
+    <string name="starbox_offline_pairing_replace">Replace offline pairing files</string>
+    <string name="starbox_offline_pairing_confirm">Replace current offline pairing files?</string>
+    <string name="starbox_offline_pairing_confirm_description">The new files will replace the current files after validation. Files that fail validation will leave the current files in place.</string>
+    <string name="starbox_offline_pairing_help">Choose a local folder containing identity.pk8 and certificate.p7b.</string>
+    <string name="starbox_offline_pairing_missing">Import offline pairing files to connect your iPhone.</string>
+    <string name="starbox_offline_pairing_unreadable">Could not load the offline pairing files. Import a complete set again.</string>
+    <string name="starbox_offline_pairing_saved">Pairing files saved. You can connect your iPhone now.</string>
+    <string name="starbox_offline_pairing_failed">Import failed. Check that both files are present and belong to the same identity.</string>
+    <string name="starbox_offline_pairing_files_missing">The folder is missing pairing files. Check that both files are in place.</string>
+    <string name="starbox_offline_pairing_busy">End the CarPlay session before importing pairing files.</string>
+    <string name="starbox_offline_pairing_storage_unavailable">Vehicle storage is unavailable. Try again later.</string>
+    <string name="starbox_offline_pairing_local_title">Import from vehicle storage</string>
+    <string name="starbox_offline_pairing_local_description">Put temporary copies of identity.pk8 and certificate.p7b in the folder below, then import them. Remove the two temporary copies after import.\n\n%1$s</string>
+    <string name="starbox_offline_pairing_local_button">Import from this folder</string>
+</resources>

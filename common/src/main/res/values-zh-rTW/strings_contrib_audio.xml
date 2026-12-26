@@ -1,0 +1,21 @@
+<resources>
+    <string name="contrib_audio_home_channel_preview_unavailable">此裝置無法試聽 Android 音訊串流 %1$d。</string>
+    <string name="contrib_audio_home_choice_summary">%1$s · %2$s</string>
+    <string name="contrib_audio_home_media_channel_label">媒體音訊串流</string>
+    <string name="contrib_audio_home_nav_channel_label">導航音訊串流</string>
+    <string name="contrib_audio_home_nav_channel_note">0 表示自動路由。1–20 用於選擇傳統音訊串流編號，包括車機支援的廠商擴充輸出。點選數值即可試聽。變更會在重新連線後生效。</string>
+    <string name="contrib_audio_home_toggle_audio_focus">音訊焦點</string>
+    <string name="contrib_audio_home_toggle_audio_focus_desc">CarPlay 媒體會向系統要求音訊焦點。若開啟後沒有聲音（部分車機的音訊焦點處理可能異常），請關閉此選項。變更會在重新連線後生效。</string>
+    <string name="audio_focus_auto_yield">暫時失去音訊焦點時將媒體靜音</string>
+    <string name="audio_focus_auto_yield_desc">啟用音訊焦點時，Android 音訊中斷（包括來電）會讓媒體靜音；焦點恢復後會繼續播放聲音。若車機無法恢復音訊焦點，請關閉此選項。變更會在重新連線後生效。</string>
+    <string name="starbox_navigation_audio_note">自動跟隨車機導航聲音設定。點選聲道可試聽，重新連線後生效。</string>
+    <string name="starbox_media_auto">自動（原車媒體）</string>
+    <string name="starbox_nav_auto">自動（原車導航）</string>
+    <string name="starbox_flyme_note">自動模式優先使用原車媒體與導航聲道。手動選擇會儲存，下次連線時生效。</string>
+    <string name="starbox_media_focus">媒體音訊焦點</string>
+    <string name="starbox_media_focus_note">允許 CarPlay 播放媒體時要求音訊焦點。導航播報可單獨設定。</string>
+    <string name="starbox_prompt_focus">導航播報時降低音樂音量</string>
+    <string name="starbox_prompt_focus_note">播報時請求車機降低音樂音量，播完恢復。</string>
+    <string name="starbox_key_focus">媒體按鍵相容模式</string>
+    <string name="starbox_key_focus_note">停用媒體按鍵的獨立焦點請求，可能影響方向盤切歌。下次連線時生效。</string>
+</resources>

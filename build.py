@@ -1,90 +1,88 @@
-"""Build without Gradle. Requires Python 3, JDK 17, Android SDK 28/build-tools 34."""
+"""Build the unsigned E02 Starbox application from the public Android source tree."""
+import argparse
+import os
 from pathlib import Path
-import argparse, os, subprocess, zipfile
+import re
+import subprocess
+import sys
+from copy import copy
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile, ZIP_DEFLATED
 
-ROOT = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parent
+module = root / "starbox"
+windows = os.name == "nt"
 
-def java_bin(home):
-    path = Path(home)/'bin'
-    if not home or not path.is_dir():
-        raise SystemExit('Set JAVA_HOME or pass --java-home (JDK 17).')
-    return path
 
-def executable(directory, name):
-    return Path(directory)/(name + ('.exe' if os.name == 'nt' else ''))
+def run(*cmd):
+    subprocess.run(list(map(str, cmd)), cwd=root, check=True)
 
-def run(*args):
-    subprocess.run([str(a) for a in args], check=True, cwd=ROOT)
+
+def make_stubs(sdk, java):
+    api = sdk / "platforms/android-37.0/android.jar"
+    if not api.is_file():
+        api = sdk / "platforms/android-37/android.jar"
+    with TemporaryDirectory() as folder:
+        sources = sorted((root / "compile-only/flyme").rglob("*.java"))
+        run(java / "javac", "-encoding", "UTF-8", "--release", "8", "-cp", api, "-d", folder, *sources)
+        run(java / "jar", "cf", module / "flyme-api.jar", "-C", folder, ".")
+
+
+def make_audio(ndk):
+    host = "windows-x86_64" if windows else "darwin-x86_64" if sys.platform == "darwin" else "linux-x86_64"
+    llvm = ndk / "toolchains/llvm/prebuilt" / host
+    output = module / "jniLibs/arm64-v8a/libstarbox_audio.so"
+    run(llvm / "bin/clang", "--target=aarch64-linux-android28", "--sysroot=" + str(llvm / "sysroot"),
+        "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-fstack-protector-strong", "-D_FORTIFY_SOURCE=2",
+        "-shared", "-fPIC", "-fvisibility=hidden", root / "native/starbox_audio.c", "-laaudio",
+        "-Wl,-z,relro,-z,now", "-Wl,-z,max-page-size=16384", "-o", output)
+
+
+def package(tools, output, reference):
+    apk = module / "build/outputs/apk/local/starbox-local-unsigned.apk"
+    remote = {"assets/frpc/arm/frpc", "assets/frpc/arm64/frpc"}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        stage = Path(tmp) / "app.apk"
+        with ZipFile(apk) as source, ZipFile(stage, "w") as dest:
+            missing = remote - set(source.namelist())
+            for info in source.infolist():
+                if info.filename.startswith("assets/offline-mfi/") or info.filename.endswith((".pk8", ".p7b")):
+                    raise SystemExit("Remove personal pairing files from the build inputs.")
+                if info.filename == "META-INF/version-control-info.textproto":
+                    continue
+                entry = copy(info)
+                if re.fullmatch(r"classes\d*\.dex", info.filename):
+                    entry.compress_type = ZIP_DEFLATED
+                dest.writestr(entry, source.read(info))
+            if missing:
+                if not reference:
+                    raise SystemExit("Missing frpc assets. See docs/编译说明.md for the original v1.7.7 package.")
+                with ZipFile(reference) as prior:
+                    for name in sorted(missing):
+                        dest.writestr(copy(prior.getinfo(name)), prior.read(name))
+        run(tools / "zipalign", "-P", "16", "-f", "4", stage, output)
+        run(tools / "zipalign", "-c", "-P", "16", "4", output)
+    print("Unsigned APK:", output, output.stat().st_size, "bytes")
+
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--java-home', default=os.environ.get('JAVA_HOME', ''))
-    parser.add_argument('--android-jar', help='Path to platforms/android-28/android.jar')
-    parser.add_argument('--build-tools', help='Path to build-tools/34.0.0')
-    parser.add_argument('--output', help='APK output path; defaults to dist/E02-Starbox-v1.7.7.apk')
-    parser.add_argument('--manifest', help='Explicit manifest for a local research build; default src/AndroidManifest.xml')
-    parser.add_argument('--extra-source', action='append', default=[], help='Explicit Java file for an optional local research build')
-    parser.add_argument('--signing-key', help='Existing release keystore; never created automatically')
-    parser.add_argument('--signing-alias', help='Alias in the existing release keystore')
-    parser.add_argument('--signing-password-env', help='Environment variable containing the release keystore password')
-    args = parser.parse_args()
-    sdk = os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT')
-    if not args.android_jar and not sdk:
-        parser.error('Set ANDROID_HOME or pass --android-jar and --build-tools.')
-    android = Path(args.android_jar or str(Path(sdk)/'platforms/android-28/android.jar'))
-    tools = Path(args.build_tools or str(Path(sdk)/'build-tools/34.0.0'))
-    java = java_bin(args.java_home)
-    if not android.is_file() or not (tools/'lib/d8.jar').is_file():
-        parser.error('Android platform/build-tools paths are invalid.')
-    if args.signing_key:
-        key = Path(args.signing_key)
-        if not key.is_file() or not args.signing_alias or not args.signing_password_env:
-            parser.error('Release signing requires an existing key, alias, and password environment variable name.')
-        if not os.environ.get(args.signing_password_env):
-            parser.error('The release signing password environment variable is missing or empty.')
-        alias = args.signing_alias
-        password_arg = 'env:' + args.signing_password_env
-    elif args.signing_alias or args.signing_password_env:
-        parser.error('Pass --signing-key with the other release signing options.')
-    src = ROOT/'src'
-    extra_sources = [Path(p).resolve() for p in args.extra_source]
-    if any(not p.is_file() or p.suffix != '.java' for p in extra_sources):
-        parser.error('Every extra research source must be an existing Java file.')
-    manifest = Path(args.manifest).resolve() if args.manifest else src/'AndroidManifest.xml'
-    if not manifest.is_file(): parser.error('The explicit manifest does not exist.')
-    build = ROOT/'build'
-    classes, dex = build/'classes', build/'dex'
-    # Isolate each compilation to avoid stale classes without deleting old user files.
-    import tempfile
-    with tempfile.TemporaryDirectory(prefix='compile-', dir=build if build.exists() else ROOT) as temp:
-        classes, dex, host_api = Path(temp)/'classes', Path(temp)/'dex', Path(temp)/'host-api'
-        classes.mkdir(); dex.mkdir(); host_api.mkdir()
-        run(executable(java,'javac'), '-encoding','UTF-8','--release','8','-classpath',android,'-d',host_api,*sorted((ROOT/'compile-only/flyme').rglob('*.java')))
-        run(executable(java,'javac'), '-encoding','UTF-8','--release','8','-classpath',os.pathsep.join([str(android),str(ROOT/'third_party/zxing/core-3.5.3.jar'),str(host_api)]),'-d',classes,*sorted(src.glob('*.java')),*extra_sources)
-        run(executable(java,'java'),'-cp',tools/'lib/d8.jar','com.android.tools.r8.D8','--lib',android,'--classpath',host_api,'--min-api','28','--output',dex,*sorted(classes.rglob('*.class')),ROOT/'third_party/zxing/core-3.5.3.jar')
-        build.mkdir(exist_ok=True)
-        unsigned, aligned = build/'unsigned.apk', build/'aligned.apk'
-        run(executable(tools,'aapt'),'package','-f','-M',manifest,'-S',src/'res','-A',src/'assets','-I',android,'-F',unsigned)
-        with zipfile.ZipFile(unsigned,'a',zipfile.ZIP_DEFLATED) as z:
-            z.write(dex/'classes.dex','classes.dex')
-        run(executable(tools,'zipalign'),'-f','4',unsigned,aligned)
-    private = ROOT/'.local'
-    private.mkdir(exist_ok=True)
-    if not args.signing_key:
-        key = private/'development.p12'
-        # This password protects a local development key, not a distributed credential.
-        password = 'galaxy-local-development'
-        alias, password_arg = 'galaxy', 'pass:' + password
-        if not key.exists():
-            run(executable(java,'keytool'),'-genkeypair','-keystore',key,'-storepass',password,'-alias',alias,'-keyalg','RSA','-keysize','2048','-validity','3650','-dname','CN=Galaxy E02 Tools Development','-storetype','PKCS12')
-    dist = ROOT/'dist'
-    dist.mkdir(exist_ok=True)
-    apk = Path(args.output).resolve() if args.output else dist/'E02-Starbox-v1.7.7.apk'
-    apk.parent.mkdir(parents=True,exist_ok=True)
-    run(executable(java,'java'),'-jar',tools/'lib/apksigner.jar','sign','--ks',key,'--ks-pass',password_arg,'--ks-key-alias',alias,'--min-sdk-version','28','--v4-signing-enabled','false','--out',apk,aligned)
-    run(executable(java,'java'),'-jar',tools/'lib/apksigner.jar','verify','--verbose',apk)
-    run(executable(tools,'zipalign'),'-c','4',apk)
-    print('Built:', apk)
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--offline", action="store_true")
+    cli.add_argument("--gradle", default=str(root / ("gradlew.bat" if windows else "gradlew")))
+    cli.add_argument("--workers", type=int, default=3)
+    cli.add_argument("--frpc-source", type=Path, help="Original v1.7.7 release APK, only if both repository clients are unavailable")
+    cli.add_argument("--output", type=Path, default=root / "dist/E02-Starbox-v1.8.0-unsigned.apk")
+    args = cli.parse_args()
+    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
+    java = Path(os.environ["JAVA_HOME"]) / "bin"
+    audio_ndk = Path(os.environ.get("STARBOX_AUDIO_NDK", sdk / "ndk/27.3.13750724"))
+    make_stubs(sdk, java)
+    make_audio(audio_ndk)
+    run(args.gradle, "--console=plain", "--no-daemon", "--max-workers=" + str(args.workers),
+        *(["--offline", "-x", "lintVitalLocal"] if args.offline else []), ":starbox:assembleLocal")
+    package(sdk / "build-tools/36.0.0", args.output.resolve(), args.frpc_source)
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()

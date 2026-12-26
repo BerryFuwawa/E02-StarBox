@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package com.e02.starbox.preview;
+import android.app.*;import android.os.*;import android.view.*;import android.widget.*;import android.graphics.Color;
+import com.e02.rootconsole.Design;
+/** Fullscreen mirror with a local return affordance. There is no seek/pause for a live screen. */
+public final class AirPlayActivity extends Activity implements SurfaceHolder.Callback {
+ private AirPlayRuntime runtime;private FrameLayout root;private SurfaceView surface;private Surface ownSurface;private TextView status;private View back,end;private boolean ending;private boolean visible=true,attached,pairingDisplayed;
+ private final Handler ui=new Handler(Looper.getMainLooper());private final Runnable changed=this::refresh,hide=()->controls(false);
+ public void onCreate(Bundle saved){super.onCreate(saved);runtime=AirPlayRuntime.get(this);if(ProjectionReturn.RETURN.equals(getIntent().getAction())&&!runtime.connected()){finish();return;}root=new FrameLayout(this);root.setBackgroundColor(Color.BLACK);surface=new SurfaceView(this);surface.getHolder().addCallback(this);root.addView(surface,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->fit());
+  GestureDetector touch=new GestureDetector(this,new GestureDetector.SimpleOnGestureListener(){public boolean onDown(MotionEvent e){return true;}public boolean onSingleTapUp(MotionEvent e){controls(!visible);return true;}});surface.setOnTouchListener((v,e)->touch.onTouchEvent(e));root.setOnTouchListener((v,e)->touch.onTouchEvent(e));
+  Button button=Design.button(this,"收起",this::minimize);button.setContentDescription("收起镜像");button.setTextIsSelectable(false);button.setLongClickable(false);back=button;FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(dp(110),dp(54),Gravity.TOP|Gravity.LEFT);bp.setMargins(dp(24),dp(22),0,0);root.addView(back,bp);
+  Button stop=Design.button(this,"结束镜像",this::leave);end=stop;FrameLayout.LayoutParams ep=new FrameLayout.LayoutParams(-2,dp(54),Gravity.TOP|Gravity.RIGHT);ep.setMargins(0,dp(22),dp(24),0);root.addView(end,ep);
+  status=Design.text(this,"Apple屏幕镜像",23);status.setGravity(Gravity.CENTER_VERTICAL);status.setPadding(dp(16),dp(8),dp(16),dp(8));status.setMinHeight(dp(58));FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);sp.setMargins(dp(150),dp(22),dp(170),0);root.addView(status,sp);setContentView(root);runtime.listener(changed);attached=true;refresh();controls(true);immersive();
+ }
+ private int dp(int n){return Design.dp(this,n);}
+ private boolean hadMirror;
+ private void refresh(){if(!attached||isFinishing())return;boolean connected=runtime.connected();if(connected)hadMirror=true;else if(hadMirror){runtime.removeListener(changed);getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);finish();return;}String pin=runtime.pin();boolean pairing=!pin.isEmpty();status.setText(!pairing?connected?"Apple屏幕镜像":runtime.status():"请在Apple设备输入连接码："+pin);if(pairing||pairingDisplayed)controls(true);pairingDisplayed=pairing;surface.setVisibility(connected?View.VISIBLE:View.INVISIBLE);if(connected)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);fit();}
+ private void controls(boolean show){visible=show;ui.removeCallbacks(hide);for(View view:new View[]{back,status,end}){view.animate().cancel();if(show){view.setVisibility(View.VISIBLE);view.animate().alpha(1).setDuration(PlayerControls.FADE_MS).withEndAction(null).start();}else view.animate().alpha(0).setDuration(PlayerControls.FADE_MS).withEndAction(()->{if(!visible)view.setVisibility(View.INVISIBLE);}).start();}if(show&&runtime.pin().isEmpty())ui.postDelayed(hide,PlayerControls.IDLE_MS);}
+ private void fit(){if(root==null||surface==null||runtime==null)return;int width=root.getWidth(),height=root.getHeight();if(width<=0||height<=0)return;double aspect=runtime.width()/(double)Math.max(1,runtime.height());int w=width,h=(int)Math.round(w/aspect);if(h>height){h=height;w=(int)Math.round(h*aspect);}FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)surface.getLayoutParams();if(p.width!=w||p.height!=h){p.width=w;p.height=h;surface.setLayoutParams(p);}}
+ private void minimize(){if(!runtime.connected()){finish();return;}if(isTaskRoot()&&moveTaskToBack(true))return;finish();}
+ private void leave(){ending=true;if(runtime.connected())runtime.endSession();finish();}
+ public void onBackPressed(){minimize();}
+ private void immersive(){getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);}
+ public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)immersive();}
+ public void surfaceCreated(SurfaceHolder holder){ownSurface=holder.getSurface();runtime.surface(ownSurface);}public void surfaceChanged(SurfaceHolder holder,int format,int w,int h){}public void surfaceDestroyed(SurfaceHolder holder){runtime.clearSurface(ownSurface);ownSurface=null;}
+ protected void onStart(){super.onStart();if(!isFinishing()){runtime.minimized(false);if(ownSurface!=null&&ownSurface.isValid())runtime.surface(ownSurface);ProjectionReturn.MIRROR.visible(this);}}
+ protected void onStop(){super.onStop();if(!ending&&!isChangingConfigurations()&&runtime.connected()){ProjectionReturn.MIRROR.background(this,true);runtime.minimized(ProjectionReturn.MIRROR.minimized());}}
+ protected void onDestroy(){attached=false;runtime.removeListener(changed);ui.removeCallbacksAndMessages(null);getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);super.onDestroy();}
+}

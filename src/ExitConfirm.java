@@ -12,8 +12,7 @@ final class ExitConfirm {
     static void style(Button button,boolean blocked) {
         button.setEnabled(true);
         button.setBackgroundTintList(null);
-        button.setBackground(Design.feedback(button.getContext(),blocked?0xff414650:Design.DANGER,12));
-        button.setTextColor(Design.TEXT);
+        StarboxStyle.tool(button,"power",!blocked);
         button.setContentDescription(blocked?"退出程序及后台，当前不可退出，点击查看已开启的选项":"退出程序及后台");
     }
     static Dialog show(Context context,boolean keepAlive,boolean autoStart,boolean parkedRemote,boolean wakeRecovery,Runnable settings) {

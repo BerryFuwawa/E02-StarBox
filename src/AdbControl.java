@@ -9,7 +9,31 @@ public final class AdbControl {
  /** Network changes suspend LAN peers without blocking the private local FRP endpoint. */
  public static String localOnly(){return wireless(false,"","","")+"setprop service.adb.tcp.port 5555\nif ! netstat -lnt | grep LISTEN | grep -q ':5555 '; then stop adbd; start adbd; fi\n";}
  public static String ensureLocal(){return "if ! iptables -C INPUT -p tcp --dport 5555 -j E02_WIFI_ADB 2>/dev/null; then\n"+localOnly()+"exit 0\nfi\n"+"set -e\nif iptables -C INPUT -p tcp --dport 5555 -j E02_WIFI_ADB 2>/dev/null; then active=$(iptables -S E02_WIFI_ADB | sed -n 's/.*-j \\(E02_ADB_[AB]\\).*/\\1/p' | head -n 1); if [ -n \"$active\" ]; then iptables -C \"$active\" -i lo -s 127.0.0.1 -d 127.0.0.1 -j ACCEPT 2>/dev/null || iptables -I \"$active\" 1 -i lo -s 127.0.0.1 -d 127.0.0.1 -j ACCEPT; else iptables -C E02_WIFI_ADB -i lo -s 127.0.0.1 -d 127.0.0.1 -j ACCEPT 2>/dev/null || iptables -I E02_WIFI_ADB 1 -i lo -s 127.0.0.1 -d 127.0.0.1 -j ACCEPT; fi; fi\nsetprop service.adb.tcp.port 5555\nif ! netstat -lnt | grep LISTEN | grep -q ':5555 '; then stop adbd; start adbd; fi\n";}
- public static String localStatus(){return "active=$(iptables -S E02_WIFI_ADB | sed -n 's/.*-j \\(E02_ADB_[AB]\\).*/\\1/p' | head -n 1)\nif [ -n \"$active\" ] && iptables -C INPUT -p tcp --dport 5555 -j E02_WIFI_ADB 2>/dev/null && iptables -C \"$active\" -i lo -s 127.0.0.1 -d 127.0.0.1 -j ACCEPT 2>/dev/null && netstat -lnt | grep LISTEN | grep -q ':5555 '; then echo LOCAL_ADB=true; else echo LOCAL_ADB=false; fi\n";}
+ public static String localStatus(){return
+  "unknown(){ echo LOCAL_ADB=unknown; exit 1; }\n"+
+  "check_rule(){ result=$(iptables -C \"$@\" 2>&1); code=$?; [ \"$code\" -eq 0 ] && return 0; case \"$result\" in *'Bad rule (does a matching rule exist in that chain?)'*) [ \"$code\" -eq 1 ] && return 1;; esac; return 2; }\n"+
+  "for tool in iptables netstat grep sed head; do command -v \"$tool\" >/dev/null 2>&1 || unknown; done\n"+
+  "input=$(iptables -S INPUT 2>/dev/null) || unknown\n"+
+  "all=$(iptables -S 2>/dev/null) || unknown\n"+
+  "[ -n \"$input\" ] && [ -n \"$all\" ] || unknown\n"+
+  "sockets=$(netstat -lnt 2>/dev/null) || unknown\n"+
+  "[ -n \"$sockets\" ] || unknown\n"+
+  "printf '%s\\n' \"$all\" | grep -q -- '^-N E02_WIFI_ADB$'; code=$?\n"+
+  "[ \"$code\" -le 1 ] || unknown\n[ \"$code\" -eq 0 ] || { echo LOCAL_ADB=false; exit 0; }\n"+
+  "rules=$(iptables -S E02_WIFI_ADB 2>/dev/null) || unknown\n"+
+  "active=$(printf '%s\\n' \"$rules\" | sed -n 's/.*-j \\(E02_ADB_[AB]\\).*/\\1/p' | head -n 1)\n"+
+  "[ -n \"$active\" ] || { echo LOCAL_ADB=false; exit 0; }\n"+
+  "active_rules=$(iptables -S \"$active\" 2>/dev/null) || unknown\n"+
+  "printf '%s\\n' \"$input\" | grep -q -- ' -j E02_WIFI_ADB$'; code=$?\n"+
+  "[ \"$code\" -le 1 ] || unknown\n[ \"$code\" -eq 0 ] || { echo LOCAL_ADB=false; exit 0; }\n"+
+  "check_rule INPUT -p tcp --dport 5555 -j E02_WIFI_ADB; code=$?\n"+
+  "[ \"$code\" -le 1 ] || unknown\n[ \"$code\" -eq 0 ] || { echo LOCAL_ADB=false; exit 0; }\n"+
+  "printf '%s\\n' \"$active_rules\" | grep -q -- ' -i lo '; code=$?\n"+
+  "[ \"$code\" -le 1 ] || unknown\n[ \"$code\" -eq 0 ] || { echo LOCAL_ADB=false; exit 0; }\n"+
+  "check_rule \"$active\" -i lo -s 127.0.0.1 -d 127.0.0.1 -j ACCEPT; code=$?\n"+
+  "[ \"$code\" -le 1 ] || unknown\n[ \"$code\" -eq 0 ] || { echo LOCAL_ADB=false; exit 0; }\n"+
+  "printf '%s\\n' \"$sockets\" | grep LISTEN | grep -q ':5555 '; code=$?\n"+
+  "[ \"$code\" -le 1 ] || unknown\nif [ \"$code\" -eq 0 ]; then echo LOCAL_ADB=true; else echo LOCAL_ADB=false; fi\n";}
  public static String wireless(boolean on,String host,String pc,String net){String r=on?rule(host,pc,net):"";
   String setup="set -e\niptables -N E02_WIFI_ADB 2>/dev/null || iptables -L E02_WIFI_ADB >/dev/null\n"+
    "if iptables -S E02_WIFI_ADB | grep -q -- '-j E02_ADB_A'; then next=E02_ADB_B; else next=E02_ADB_A; fi\n"+

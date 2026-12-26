@@ -26,6 +26,7 @@ final class RootWakeObserver implements AutoCloseable {
             display=newDisplayObserver();
             display.register();registered=true;listeningEstablished=true;status=loadedVersion;trace("register","ready");
         }catch(Exception error){if(display!=null)display.close();status="unavailable";trace("register","unavailable");}
+        if(registered&&repairAllowed())observed("default-display-recheck");
     }
     private RootDisplayObserver newDisplayObserver(){
         final class Events implements RootDisplayObserver.Listener{
@@ -83,7 +84,7 @@ final class RootWakeObserver implements AutoCloseable {
         catch(Exception invalid){return false;}
     }
     String status(){return closed?"stopped":registered&&display!=null&&!display.available()?"unavailable":status;}
-    private void trace(String stage,String result){WakeDiagnosticLog.record(directory,stage,result,System.currentTimeMillis(),SystemClock.elapsedRealtime(),SystemClock.uptimeMillis());try{int owner=android.system.Os.stat(directory.getPath()).st_uid;if(android.os.Process.myUid()==0&&owner>=10000){File file=new File(directory,"wake-observer-events");android.system.Os.chown(file.getPath(),owner,owner);android.system.Os.chmod(file.getPath(),0600);}}catch(Exception ignored){}}
+    private void trace(String stage,String result){}
     static boolean interactive(){return interactive(500);}
     private static boolean interactive(long timeout){try{return powerReads.read(()->{
         Object binder=ReadOnlyServiceLookup.get("power");
@@ -129,10 +130,11 @@ final class RootWakeObserver implements AutoCloseable {
                     if(!allowed())return false;
                     if(state<0){trace("service","liveness-unknown");return false;}
                     if(state==1){
-                        if(!AuxiliaryRepairChoice.enabled(directory)){trace("service","already-running");return true;}
-                        CommandRunner.Result list=runner.execute("/system/bin/settings --user 0 get secure enabled_accessibility_services",true,2);
-                        if(list.exit!=0||list.timedOut||!list.error.isEmpty())return false;
-                        try{if(AuxiliaryRepair.contains(AuxiliaryRepair.clean(list.stdout))){trace("service","already-running");return allowed();}}catch(java.io.IOException invalid){return false;}
+                        if(AuxiliaryRepairChoice.enabled(directory)){
+                            AuxiliaryRepair.Result result=repairAccessibility(deadline,true,ticket);
+                            if(result==AuxiliaryRepair.Result.FAILED||result==AuxiliaryRepair.Result.CONFLICT)return false;
+                        }
+                        trace("service","already-running");return allowed();
                     }
                 }
                 repairAccessibility(deadline,true,ticket);

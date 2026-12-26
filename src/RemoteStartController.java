@@ -7,6 +7,25 @@ import java.io.IOException;
 /** Prepares saved channels on a worker; never opens permission dialogs automatically. */
 final class RemoteStartController {
     static final RemoteStartGate gate=new RemoteStartGate();
+    private static final Object pendingLock=new Object();
+    private static CommandRunner pendingAdb;
+    private static long pendingTicket=-1;
+    /** Cancels preparation, including a Root command still waiting to be dispatched. */
+    static void cancel(){
+        gate.cancel();
+        CommandRunner pending;
+        synchronized(pendingLock){pending=pendingAdb;pendingAdb=null;pendingTicket=-1;}
+        if(pending!=null)pending.close();
+    }
+    private static boolean attach(long ticket,CommandRunner runner){
+        synchronized(pendingLock){
+            if(!gate.current(ticket))return false;
+            pendingAdb=runner;pendingTicket=ticket;return true;
+        }
+    }
+    private static void detach(long ticket,CommandRunner runner){
+        synchronized(pendingLock){if(pendingTicket==ticket&&pendingAdb==runner){pendingAdb=null;pendingTicket=-1;}}
+    }
     static boolean preparing(){return gate.preparing();}
     static void onApplicationOpen(Context context){
         if(!context.getSharedPreferences("remote",0).getBoolean("autoOnOpen",false)||!gate.claimAutomatic())return;
@@ -34,7 +53,11 @@ final class RemoteStartController {
                     public boolean adbAvailable(){return LocalAdb.available();}
                     public void enableAdb()throws Exception {
                         CommandRunner runner=RootAccess.runner(app);CommandRunner.Result result;
-                        try{synchronized(AdbControl.LOCK){result=runner.execute(AdbControl.ensureLocal(),true,10);}}finally{runner.close();}
+                        try{
+                            if(!attach(ticket,runner))return;
+                            synchronized(AdbControl.LOCK){if(!current())return;result=runner.execute(AdbControl.ensureLocal(),true,10);}
+                        }finally{detach(ticket,runner);runner.close();}
+                        if(!current())return;
                         if(result.exit!=0||result.timedOut||!result.error.isEmpty())throw new IOException("无线 ADB 准备失败："+UserMessages.explain(result.error.isEmpty()?result.stderr:result.error));
                     }
                     public boolean webRunning(){return ConsoleService.server!=null;}

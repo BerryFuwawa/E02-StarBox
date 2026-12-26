@@ -2,8 +2,40 @@ package com.e02.rootconsole;
 import android.content.Context;
 import android.net.*;
 import java.net.*;
+import java.util.List;
+import java.util.regex.Pattern;
 import org.json.JSONObject;
 /** Linux frpc cannot read Android's per-network DNS settings from resolv.conf. */
 public final class RemoteDns {
- public static String adapt(Context c,String config,String format){try{ConnectivityManager manager=(ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE);LinkProperties properties=manager.getLinkProperties(manager.getActiveNetwork());if(properties==null||properties.getDnsServers().isEmpty())return config;InetAddress chosen=properties.getDnsServers().get(0);for(InetAddress a:properties.getDnsServers())if(a instanceof Inet4Address){chosen=a;break;}String ip=chosen.getHostAddress();String dns=chosen instanceof Inet6Address?"["+ip+"]:53":ip+":53";if(format.equals("json")){JSONObject j=new JSONObject(config);if(!j.has("dnsServer"))j.put("dnsServer",dns);return j.toString(2);}if(format.equals("yaml")){if(!java.util.regex.Pattern.compile("(?m)^dnsServer\\s*:").matcher(config).find())return "dnsServer: "+RemoteConfig.quoted(dns)+"\n"+config;}else if(!java.util.regex.Pattern.compile("(?m)^\\s*dnsServer\\s*=").matcher(config).find())return "dnsServer = "+RemoteConfig.quoted(dns)+"\n"+config;}catch(Exception ignored){}return config;}
+ public static String adapt(Context context,String config,String format){
+  try{
+   ConnectivityManager manager=(ConnectivityManager)context.getSystemService(Context.CONNECTIVITY_SERVICE);
+   LinkProperties link=manager==null?null:manager.getLinkProperties(manager.getActiveNetwork());
+   return adaptServers(link==null?null:link.getDnsServers(),config,format);
+  }catch(RuntimeException unavailable){return config;}
+ }
+
+ static String adaptServers(List<InetAddress> servers,String config,String format){
+  if(servers==null||servers.isEmpty())return config;
+  InetAddress chosen=servers.get(0);
+  for(InetAddress address:servers){
+   if(address instanceof Inet4Address){chosen=address;break;}
+  }
+  String ip=chosen.getHostAddress();
+  String dns=chosen instanceof Inet6Address?"["+ip+"]:53":ip+":53";
+  if("json".equals(format)){
+   try{
+    JSONObject json=new JSONObject(config);
+    if(!json.has("dnsServer"))json.put("dnsServer",dns);
+    return json.toString(2);
+   }catch(org.json.JSONException invalid){return config;}
+  }
+  if("yaml".equals(format)){
+   if(!Pattern.compile("(?m)^dnsServer\\s*:").matcher(config).find())
+    return "dnsServer: "+RemoteConfig.quoted(dns)+"\n"+config;
+  }else if(!Pattern.compile("(?m)^\\s*dnsServer\\s*=").matcher(config).find()){
+   return "dnsServer = "+RemoteConfig.quoted(dns)+"\n"+config;
+  }
+  return config;
+ }
 }

@@ -1,0 +1,15 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/google/oboe/1.9.3/LICENSE",
+    "file": "Oboe-1.9.3-Apache-2.0.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/openssl/openssl/openssl-3.4.4/LICENSE.txt",
+    "file": "OpenSSL-3.4.4-Apache-2.0.txt",
+    "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+  },
+  {
+    "note": "LLVM runtime is from official upstream APK; native source/build dependency verification remains pending before release."
+  }
+]

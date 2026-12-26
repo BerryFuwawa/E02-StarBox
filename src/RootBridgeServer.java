@@ -15,6 +15,7 @@ final class RootBridgeServer implements AutoCloseable {
     private final BooleanSupplier permitted;
     private final java.util.function.Supplier<String> wakeStatus;
     private final RootTransportLog.Sink trace;
+    private final NavigationWire.Handler navigation;
     private final java.util.concurrent.atomic.AtomicLong requests=new java.util.concurrent.atomic.AtomicLong();
     private volatile boolean closed;
     private volatile ServerSocket listener;
@@ -32,11 +33,15 @@ final class RootBridgeServer implements AutoCloseable {
         this(secret,uid,pid,generation,runner,permitted,updateRunner,updateApk,wakeStatus,RootTransportLog.NONE);
     }
     RootBridgeServer(String secret,int uid,int pid,String generation,CommandRunner runner,BooleanSupplier permitted,CommandRunner updateRunner,String updateApk,java.util.function.Supplier<String> wakeStatus,RootTransportLog.Sink trace) {
+        this(secret,uid,pid,generation,runner,permitted,updateRunner,updateApk,wakeStatus,trace,null);
+    }
+    RootBridgeServer(String secret,int uid,int pid,String generation,CommandRunner runner,BooleanSupplier permitted,CommandRunner updateRunner,String updateApk,java.util.function.Supplier<String> wakeStatus,RootTransportLog.Sink trace,NavigationWire.Handler navigation) {
         if(!RootPermit.nonce(secret)||uid!=0||pid<=0||!RootIdentity.generation(generation))throw new IllegalArgumentException("Invalid owned service identity");
         this.secret=secret;this.uid=uid;this.pid=pid;this.generation=generation;this.runner=runner;this.permitted=permitted;
         this.updateRunner=updateRunner;this.updateApk=updateApk;
         this.wakeStatus=wakeStatus;
         this.trace=trace==null?RootTransportLog.NONE:trace;
+        this.navigation=navigation;
     }
     void serve(int port)throws IOException,InterruptedException {
         try(ServerSocket server=new ServerSocket()) {
@@ -87,8 +92,19 @@ final class RootBridgeServer implements AutoCloseable {
             String op=in.readUTF();
             if("wake-status".equals(op)){if(!allowed())return;DataOutputStream out=new DataOutputStream(client.getOutputStream());out.writeUTF(wakeStatus.get());out.flush();return;}
             if("features".equals(op)){DataOutputStream out=new DataOutputStream(client.getOutputStream());out.writeUTF(updateRunner!=null&&updateApk!=null?"UPDATE1":"ROOT1");out.flush();return;}
+            if(NavigationWire.OP.equals(op)){
+                String expectedGeneration=in.readUTF();
+                if(!allowed()||navigation==null||!generation.equals(expectedGeneration)){request.enable();request.at(RootTransportLog.Stage.REQUEST,RootTransportLog.Outcome.DENIED);return;}
+                NavigationWire.Request navigationRequest=NavigationWire.readRequest(in);
+                if(navigationRequest.action.hasSession())request.enable();
+                if(!allowed())return;
+                request.at(RootTransportLog.Stage.REQUEST,RootTransportLog.Outcome.COMPLETE);
+                NavigationWire.Reply reply=navigation.handle(navigationRequest);
+                DataOutputStream out=new DataOutputStream(client.getOutputStream());NavigationWire.writeReply(out,reply);out.flush();
+                request.at(RootTransportLog.Stage.REPLY,RootTransportLog.Outcome.COMPLETE);return;
+            }
             if("stop".equals(op)&&"legacy".equals(generation)||"stop-managed".equals(op)&&generation.equals(in.readUTF())) {
-                close();boolean done=awaitCommand();DataOutputStream out=new DataOutputStream(client.getOutputStream());out.writeUTF(done&&runner.cleanupComplete()&&(updateRunner==null||updateRunner.cleanupComplete())?"STOPPED":"STOP_INCOMPLETE");out.flush();return;
+                close();boolean done=awaitCommand();DataOutputStream out=new DataOutputStream(client.getOutputStream());out.writeUTF(done&&runner.cleanupComplete()&&(updateRunner==null||updateRunner.cleanupComplete())&&(navigation==null||navigation.cleanupComplete())?"STOPPED":"STOP_INCOMPLETE");out.flush();return;
             }
             if("update".equals(op)){
                 request.enable();
@@ -139,6 +155,7 @@ final class RootBridgeServer implements AutoCloseable {
     }
     @Override public void close() {
         closed=true;runner.close();if(updateRunner!=null)updateRunner.close();
+        if(navigation!=null)navigation.close();
         ServerSocket server=listener;if(server!=null)try{server.close();}catch(IOException ignored){}
         Socket client=commandClient;if(client!=null)try{client.close();}catch(IOException ignored){}
         Socket update=updateClient;if(update!=null)try{update.close();}catch(IOException ignored){}

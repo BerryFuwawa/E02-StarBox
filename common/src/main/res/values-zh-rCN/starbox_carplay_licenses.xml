@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="starbox_carplay_licenses">开源许可</string>
+    <string name="starbox_carplay_source">DiPlay 源码</string>
+    <string name="starbox_carplay_notices">第三方项目声明</string>
+    <string name="starbox_carplay_notice_unavailable">暂时无法打开这份声明。</string>
+</resources>

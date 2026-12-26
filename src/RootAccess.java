@@ -1,6 +1,7 @@
 package com.e02.rootconsole;
 
 import android.content.Context;
+import android.os.SystemClock;
 import java.io.*;
 import java.util.*;
 
@@ -11,13 +12,14 @@ public final class RootAccess {
     private static final Set<Integer> knownPorts=new HashSet<>();
     private static final java.util.concurrent.locks.ReentrantLock commandGate=new java.util.concurrent.locks.ReentrantLock(true);
     private static volatile String secret="",message="尚未获得 Root 授权";
-    private static volatile long checkedAt;
+    private static volatile long checkedAt=-1L;
     private static RootIdentity identity;
     private static RootAcquisition.Mode mode=RootAcquisition.Mode.UNAVAILABLE;
     private static boolean refreshing,checking,authorizing;
     private static volatile boolean revoking;
-    private static volatile boolean wakeReady;
-    static boolean wakeReady(){return wakeReady;}
+    private static volatile String wakeDiagnostic="unchecked";
+    static boolean wakeReady(){return "registered".equals(wakeDiagnostic);}
+    static String wakeDiagnostic(){return wakeDiagnostic;}
     private static int rootCommands,launchAttempts;
     public static synchronized void init(Context context) {
         if(!secret.isEmpty())return;
@@ -29,8 +31,9 @@ public final class RootAccess {
             String value=new String(bytes,"US-ASCII");if(value.matches("[0-9a-f]{32}"))secret=value;
         } catch(IOException ignored) {}
     }
-    public static synchronized boolean busy() { return rootCommands>0||checking||revoking||authorizing; }
+    public static synchronized boolean busy() { return refreshing||rootCommands>0||checking||revoking||authorizing; }
     public static boolean available() { return state.available(); }
+    static synchronized boolean independentlyAuthorized() { return mode == RootAcquisition.Mode.OWNED && state.available(); }
     public static boolean bridge() { return true; }
     public static synchronized boolean needsConsent() { return mode==RootAcquisition.Mode.CONSENT_REQUIRED; }
     public static String message() { return message; }
@@ -49,20 +52,30 @@ public final class RootAccess {
         try {return check(context,true,true);}finally{synchronized(RootAccess.class){authorizing=false;}}
     }
     static CommandRunner.Result prepareWake(Context context) {
-        wakeReady=false;
-        if(!WakeRecoveryOptions.available()){CommandRunner.Result disabled=new CommandRunner.Result();disabled.exit=0;return disabled;}
-        if(!RuntimeSettings.automaticRootAllowed(context))return failure("请先启用独立 Root 授权");
-        if(busy())return failure("正在处理授权，请稍后重新检测 Root");
-        try{String observer=BridgeRunner.wakeStatus(secret);if(RootServiceVersion.matches(observer,new File(context.getApplicationInfo().sourceDir))){wakeReady=true;CommandRunner.Result ready=new CommandRunner.Result();ready.exit=0;return ready;}
-            if(observer.startsWith("registered")||"disabled".equals(observer))return failure("恢复服务版本较旧，请在后台页面重新启用系统辅助保活；现有 Root 仍可使用");
-            return failure("唤醒恢复暂不可用，请查看诊断结果");}catch(IOException unsupported){}
-        // A status check must never rotate consent or replace a healthy service.
+        wakeDiagnostic="unchecked";
+        if(!WakeRecoveryOptions.available()){wakeDiagnostic="disabled";CommandRunner.Result disabled=new CommandRunner.Result();disabled.exit=0;return disabled;}
+        if(!RuntimeSettings.automaticRootAllowed(context)){wakeDiagnostic="root-required";return failure("请先启用独立 Root 授权");}
+        if(busy()){wakeDiagnostic="busy";return failure("正在处理授权，请稍后重新检测 Root");}
+        String diagnostic=readWakeDiagnostic(context);
+        wakeDiagnostic=diagnostic;
+        if("registered".equals(diagnostic)){CommandRunner.Result ready=new CommandRunner.Result();ready.exit=0;return ready;}
+        if("version-mismatch".equals(diagnostic))return failure("恢复服务版本较旧，请在后台页面重新启用系统辅助保活；现有 Root 仍可使用");
         return failure("唤醒恢复暂不可用，请查看诊断结果");
+    }
+    private static String readWakeDiagnostic(Context context) {
+        try {
+            String observer=BridgeRunner.wakeStatus(secret);
+            if(observer.startsWith("registered")) {
+                File apk=new File(context.getApplicationInfo().sourceDir);
+                return RootServiceVersion.matches(observer,apk)?"registered":"version-mismatch";
+            }
+            return "disabled".equals(observer)?"disabled":"unavailable";
+        } catch(IOException unavailable) { return "check-failed"; }
     }
     static CommandRunner.Result prepareWakeByUser(Context context){
         CommandRunner.Result current=prepareWake(context);return current.error.isEmpty()?current:upgradeWakeService(context);
     }
-    private static CommandRunner.Result upgradeWakeService(Context context) {
+    static CommandRunner.Result upgradeWakeService(Context context) {
         synchronized(RootAccess.class){if(busy())return failure("正在处理授权，请稍后重试");authorizing=true;}
         try {
             RootPermit.Ticket permit=RootPermit.active(context.getFilesDir());
@@ -74,7 +87,7 @@ public final class RootAccess {
             if(!result.ready){invalidate();return failure(result.message);}
             synchronized(RootAccess.class){identity=result.identity;}
             if(!RootServiceVersion.matches(BridgeRunner.wakeStatus(secret),new File(context.getApplicationInfo().sourceDir)))return failure("恢复服务版本未核对通过，Root 授权仍可使用");
-            wakeReady=true;CommandRunner.Result ready=new CommandRunner.Result();ready.exit=0;return ready;
+            wakeDiagnostic="registered";CommandRunner.Result ready=new CommandRunner.Result();ready.exit=0;return ready;
         }catch(IOException invalid){return failure("无法更新唤醒恢复，请重新检测 Root");}
         finally{synchronized(RootAccess.class){authorizing=false;}}
     }
@@ -84,7 +97,7 @@ public final class RootAccess {
             if(revoking||checking||rootCommands>0||authorizing&&!migrate)return failure(revoking?"正在结束提权":rootCommands>0?"已有 Root 命令正在执行，请稍后检测":"正在检测 Root，请稍后重试");
             if(!RuntimeSettings.runningAllowed(app))return failure("星匣当前未运行，请重新打开");
             if(secret.isEmpty())return failure("授权信息异常，请重新生成授权命令");
-            authorizing=false;checking=true;checkedAt=System.currentTimeMillis();ticket=state.begin();if(manual)launchAttempts=0;
+            authorizing=false;checking=true;checkedAt=SystemClock.elapsedRealtime();ticket=state.begin();if(manual)launchAttempts=0;
         }
         RootAcquisition.Result result;
         try {
@@ -127,42 +140,56 @@ public final class RootAccess {
                 }
             },migrate);
         } catch(RuntimeException error) { result=new RootAcquisition.Result(RootAcquisition.Mode.UNAVAILABLE,"授权检测未完成，请稍后重试",null); }
+        // The display listener can disconnect and rebind without restarting the Root service.
+        String refreshedWake="unchecked";
+        if(result.identity!=null) {
+            refreshedWake=!WakeRecoveryOptions.available()?"disabled":!RuntimeSettings.automaticRootAllowed(app)
+                    ?"root-required":readWakeDiagnostic(app);
+        }
         synchronized(RootAccess.class) {
             checking=false;
             if(!revoking&&state.publish(ticket,result.available(),true)) {
+                if("version-mismatch".equals(refreshedWake)&&!refreshedWake.equals(wakeDiagnostic))
+                    AppLog.record(app.getFilesDir(),"提权","现有 Root 可用，恢复服务待更新");
+                wakeDiagnostic=refreshedWake;
                 String nextMessage=!result.available()&&launchAttempts>=3&&RuntimeSettings.automaticRootAllowed(app)?"自动授权暂未成功，请点击重新检测 Root 重试":result.message;
-                if(mode!=result.mode||!message.equals(nextMessage))AppLog.record(app.getFilesDir(),"提权",result.available()?"Root 授权检测通过":nextMessage);identity=result.identity;mode=result.mode;message=nextMessage;checkedAt=System.currentTimeMillis();
+                if(mode!=result.mode||!message.equals(nextMessage))AppLog.record(app.getFilesDir(),"提权",result.available()?"Root 授权检测通过":nextMessage);identity=result.identity;mode=result.mode;message=nextMessage;checkedAt=SystemClock.elapsedRealtime();
                 if(result.mode==RootAcquisition.Mode.OWNED)knownPorts.add(8876);
                 app.getSharedPreferences("connection",0).edit().putBoolean("bridgeMode",true).apply();
-            }
+            } else return failure("Root 授权状态已改变，请重新检测");
         }
         CommandRunner.Result report=new CommandRunner.Result();report.exit=result.available()?0:1;
-        report.stdout=result.message+(result.identity==null?"":"\nuid="+result.identity.uid+" pid="+result.identity.pid);
+        report.stdout=result.message+(result.identity==null?"":"\nuid="+result.identity.uid+" pid="+result.identity.pid)
+                +("version-mismatch".equals(refreshedWake)?"\n恢复服务待更新，请在后台页面检查系统辅助保活。":"");
         return report;
     }
     private static CommandRunner.Result legacyRead() {
         BridgeRunner runner=new BridgeRunner(secret,false);try{CommandRunner.Result result=runner.execute("id",true,2);if(runner.authenticated())synchronized(RootAccess.class){knownPorts.add(runner.connectedPort());}return result;}finally{runner.close();}
     }
     public static synchronized void refresh(Context context) {
-        if(refreshing||busy()||System.currentTimeMillis()-checkedAt<15000)return;
+        long now=SystemClock.elapsedRealtime();
+        if(busy()||checkedAt>=0&&now>=checkedAt&&now-checkedAt<15000)return;
         refreshing=true;Context app=context.getApplicationContext();
         new Thread(()->{try{check(app,false);}finally{synchronized(RootAccess.class){refreshing=false;}}},"root-status").start();
     }
-    public static synchronized void resetRecovery() { launchAttempts=0;checkedAt=0;RootAdbRecovery.reset(); }
+    public static synchronized void resetRecovery() { launchAttempts=0;checkedAt=-1L;RootAdbRecovery.reset(); }
     public static synchronized RootPermit.Ticket fallbackPermit(Context context)throws IOException {
         if(busy()||!RuntimeSettings.runningAllowed(context))throw new IOException("正在处理授权，请稍后重试");
         RootPermit.Ticket lease=RootPermit.active(context.getFilesDir());
         if(lease!=null)return lease;
         lease=RootPermit.grant(context.getFilesDir());invalidate();return lease;
     }
-    public static synchronized void invalidate() { wakeReady=false;state.clear();identity=null;mode=RootAcquisition.Mode.UNAVAILABLE;checkedAt=System.currentTimeMillis(); }
+    public static synchronized void invalidate() { wakeDiagnostic="unchecked";state.clear();identity=null;mode=RootAcquisition.Mode.UNAVAILABLE;checkedAt=SystemClock.elapsedRealtime(); }
     public static synchronized void beginRevoke() {
         revoking=true;invalidate();message="正在结束提权";
         for(CommandRunner client:new ArrayList<>(clients))client.close();
     }
-    public static synchronized void finishRevoke() { revoking=false;checkedAt=System.currentTimeMillis(); }
+    public static synchronized void finishRevoke() { revoking=false;checkedAt=SystemClock.elapsedRealtime(); }
     /** The caller has already closed the in-memory gate. Revocation excludes late children. */
     public static CommandRunner.Result stop(Context context,boolean endConsent) {
+        OperationLog.ensure(context.getFilesDir());OperationSpan span=OperationSpan.follow("提权",endConsent?"结束提权":"退出程序及后台");try{CommandRunner.Result r=stopActual(context,endConsent);span.finish(r.timedOut?OperationLog.Result.TIMEOUT:r.exit==0&&r.error.isEmpty()?OperationLog.Result.SUCCEEDED:OperationLog.Result.FAILED);return r;}catch(RuntimeException error){span.finish(OperationLog.Result.FAILED);throw error;}
+    }
+    private static CommandRunner.Result stopActual(Context context,boolean endConsent) {
         init(context);AppLog.record(context.getFilesDir(),"提权",endConsent?"用户结束提权":"退出程序，结束本次授权");boolean saved=!endConsent||RuntimeSettings.endRoot(context);RootPermit.Ticket lease=null;boolean revoked=true;
         try {lease=RootPermit.active(context.getFilesDir());}catch(IOException ignored) {}
         if(lease!=null)try {BridgeRunner.identity(secret,lease.nonce);synchronized(RootAccess.class){knownPorts.add(8876);}}catch(IOException ignored){}
@@ -199,6 +226,11 @@ public final class RootAccess {
             private volatile CommandRunner rootRunner;private volatile boolean closed;
             private final java.util.concurrent.atomic.AtomicBoolean busy=new java.util.concurrent.atomic.AtomicBoolean();
             @Override public Result execute(String command,boolean root,int seconds) {
+                String trace=OperationLog.begin(root?"Root":"连接","执行命令");long started=System.nanoTime();
+                try{Result result=executeLogged(command,root,seconds);OperationLog.event(trace,root?"Root":"连接","执行命令",result.timedOut?OperationLog.Result.TIMEOUT:result.exit==0&&result.error.isEmpty()?OperationLog.Result.SUCCEEDED:OperationLog.Result.FAILED,(System.nanoTime()-started)/1000000);return result;}
+                catch(RuntimeException failure){OperationLog.event(trace,"Root","执行命令",OperationLog.Result.FAILED,(System.nanoTime()-started)/1000000);throw failure;}
+            }
+            private Result executeLogged(String command,boolean root,int seconds) {
                 if(closed)return failure("命令连接已关闭");if(!busy.compareAndSet(false,true))return failure("已有命令正在执行，请稍后重试");
                 boolean serialized=false;
                 try {

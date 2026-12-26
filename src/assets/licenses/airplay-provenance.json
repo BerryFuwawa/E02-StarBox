@@ -1,0 +1,33 @@
+{
+  "tag": "v0.0.36",
+  "apkSha256": "b8c7c595ed93f91562feedce92c27800f08f9c84df424f6ac2045e82324cf2a4",
+  "source": "https://github.com/jqssun/android-airplay-server/tree/v0.0.36",
+  "binarySource": "https://github.com/jqssun/android-airplay-server/releases/download/v0.0.36/app-release.apk",
+  "files": [
+    {
+      "path": "lib/arm64-v8a/libairplay_native.so",
+      "bytes": 1551336,
+      "sha256": "a8e82827fee59faf2ad20ce83c6421e111374ca544e8d7002f28ede3d5c68bc4"
+    },
+    {
+      "path": "lib/arm64-v8a/libc++_shared.so",
+      "bytes": 1292896,
+      "sha256": "92ee8da641b969254cc8723f64aa115d36c8ffa87115e38bc9cb89e3eefee839"
+    },
+    {
+      "path": "lib/arm64-v8a/libcrypto.so",
+      "bytes": 5886880,
+      "sha256": "2b43d88b4b78e4eb4db86b8965d144f5ea2d3cc75cad8024d3d874fe507e655d"
+    },
+    {
+      "path": "lib/arm64-v8a/liboboe.so",
+      "bytes": 296080,
+      "sha256": "979d14353e7e95de1047fbe7321da6c07bc47e30ee2b2cb8b57a1a58ef026587"
+    }
+  ],
+  "vehicleInstalled": false,
+  "locallyBuiltNative": false,
+  "sourceCommit": "a46cca0a6a1274e9e33c0e750f0f1c1eb1d881ea",
+  "license": "GPL-3.0-only (combined receiver); dependency notices retained",
+  "nativeLocallyBuilt": false
+}

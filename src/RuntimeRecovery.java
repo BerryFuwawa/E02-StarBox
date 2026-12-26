@@ -9,13 +9,79 @@ final class RuntimeRecovery {
     static volatile String message="";
     private static final Handler main=new Handler(Looper.getMainLooper());
     private static long generation;
-    private static boolean running,pending,scheduled;
+    private static boolean running,pending,linkChanged,scheduled;
+    private static boolean incomplete,interactivePending;
     private static int retries;
     private static Runnable retry;
+    static final class NetworkValidation {
+        private long current;
+        private boolean waiting;
+
+        void available(long handle) {
+            if (current != handle) {
+                current = handle;
+                waiting = false;
+            }
+        }
+
+        void lost(long handle) {
+            if (current == handle) available(0);
+        }
+
+        boolean observe(long handle, boolean validated) {
+            if (current == 0 || current != handle) return false;
+            boolean recovered = waiting && validated;
+            waiting = !validated;
+            return recovered;
+        }
+    }
+
     static synchronized boolean working(){return running||scheduled;}
+    private static boolean replacement;
+    static synchronized void packageReplaced(Context app,boolean coalesced) {
+        replacement=true;
+        if(coalesced)request(app);
+    }
+    private static synchronized boolean takeReplacement() {
+        boolean requested=replacement;
+        replacement=false;
+        return requested;
+    }
     static synchronized void cancel() {
-        generation++;pending=false;scheduled=false;retries=0;
+        replacement=false;
+        generation++;pending=false;linkChanged=false;scheduled=false;incomplete=false;interactivePending=false;retries=0;
         if(retry!=null)main.removeCallbacks(retry);retry=null;
+    }
+    static synchronized void networkAvailable(Context context) {
+        // A new or newly validated network can retry even if the previous window expired.
+        discardScheduledRetry();
+        retries=0;
+        request(context);
+    }
+    static synchronized void rootReady(Context context) {
+        discardScheduledRetry();
+        request(context);
+    }
+    static synchronized void interactive(Context context) {
+        if (running) {
+            interactivePending = true;
+            return;
+        }
+        if (!incomplete) return;
+        discardScheduledRetry();
+        request(context);
+    }
+    static synchronized void linkChanged(Context context) {
+        if(running)linkChanged=true;
+        else request(context);
+    }
+    private static void discardScheduledRetry() {
+        if(scheduled){
+            main.removeCallbacks(retry);
+            generation++;
+            scheduled=false;
+            retry=null;
+        }
     }
     static synchronized void request(Context context) {
         Context app=context.getApplicationContext();
@@ -35,12 +101,22 @@ final class RuntimeRecovery {
             RecoveryFlow.Result result=RecoveryFlow.restore(new RecoveryFlow.Driver(){
                 public boolean current(){return RuntimeRecovery.current(app,ticket);}
                 public boolean rootBusy(){return RootAccess.busy();}
-                public void checkRoot(){RootAccess.check(app,false);if(RootAccess.available()&&(RuntimeSettings.snapshot(app).autoStart||RuntimeSettings.wakeRecovery(app))){CommandRunner.Result observer=RootAccess.prepareWake(app);StartupTrace.record(app.getFilesDir(),"wake-observer",observer.error.isEmpty()?"registered":"unavailable");}}
+                public void checkRoot(){RootAccess.check(app,false);if(RootAccess.independentlyAuthorized()&&(RuntimeSettings.snapshot(app).autoStart||RuntimeSettings.wakeRecovery(app))){
+                    RootAccess.prepareWake(app);
+                    if(current() && takeReplacement() && RecoveryPolicy.refreshAfterReplacement(
+                            RuntimeSettings.snapshot(app),RuntimeSettings.wakeRecovery(app),RootAccess.wakeDiagnostic())
+                            && rootNeeded()) {
+                        boolean updated=RootAccess.upgradeWakeService(app).error.isEmpty();
+                        StartupTrace.record(app.getFilesDir(),"replacement-observer",updated?"registered":"repair-required");
+                    }
+                    StartupTrace.record(app.getFilesDir(),"wake-observer",RootAccess.wakeDiagnostic());
+                }}
                 public boolean rootNeeded(){try{return RuntimeSettings.automaticRootAllowed(app)&&!RootPermit.userEnded(app.getFilesDir());}catch(java.io.IOException invalid){return false;}}
-                public boolean rootAvailable(){return RootAccess.available();}
-                public boolean restoreWeb()throws Exception{return ConsoleService.restoreSession(app);}
-                public boolean restoreRemote()throws Exception{return RemoteService.restore(app);}
+                public boolean rootAvailable(){return RootAccess.independentlyAuthorized();}
+                public boolean restoreWeb(boolean rootChecked)throws Exception{return ConsoleService.restoreSession(app,rootChecked);}
+                public boolean restoreRemote(boolean rootChecked)throws Exception{return RemoteService.restore(app,rootChecked)&&RemoteService.restorationConfirmed(app);}
                 public void maintainAdb(){AdbMaintenance.refresh(app);}
+                public void failed(RecoveryFlow.Failure phase){if(current())StartupTrace.record(app.getFilesDir(),"recovery-"+phase.name(),"FAILED");}
             });
             complete=result==RecoveryFlow.Result.READY;
             if(current(app,ticket))StartupTrace.record(app.getFilesDir(),"recovery",result.name());
@@ -48,17 +124,25 @@ final class RuntimeRecovery {
                 case READY:message="已请求恢复，实际连接状态请查看连接与远程页面";break;
                 case BUSY:message="正在处理授权，稍后恢复连接";break;
                 case ROOT_WAIT:message="等待独立 Root 授权恢复";break;
-                case WEB_WAIT:message="网页回传等待 Root 授权恢复";break;
-                case ADB_WAIT:message="远程连接等待本机 ADB 或 Root 授权恢复";break;
+                case WEB_WAIT:message="网页回传尚未就绪，请检查网页回传状态";break;
+                case REMOTE_WAIT:message="远程连接尚未就绪，详见内网穿透页面";break;
                 default:break;
             }
-        } catch(Exception error) {if(current(app,ticket))message="连接恢复未完成："+UserMessages.explain(error);}
+        } catch(Exception error) {if(current(app,ticket)){StartupTrace.record(app.getFilesDir(),"recovery","FAILED");message="连接恢复未完成："+UserMessages.explain(error);}}
         finally {
             synchronized(RuntimeRecovery.class) {
                 running=false;
-                if(!current(app,ticket)){if(pending&&RuntimeSettings.runningAllowed(app)){pending=false;request(app);}return;}
+                boolean requested=pending;
+                boolean recheckLink=linkChanged;
+                boolean recheckAfterWake=interactivePending;
+                pending=false;
+                linkChanged=false;
+                interactivePending=false;
+                if(!current(app,ticket)){if(requested)request(app);return;}
+                incomplete=!complete;
                 if(complete)retries=0;
-                if(pending){pending=false;request(app);return;}
+                // A failed attempt already retries the latest link on its existing schedule.
+                if(requested || (complete && recheckLink) || (!complete && recheckAfterWake)){request(app);return;}
                 if(!complete&&retries<RecoveryPolicy.RETRY_SECONDS.length) {
                     int delay=RecoveryPolicy.RETRY_SECONDS[retries++];scheduled=true;
                     retry=()->{synchronized(RuntimeRecovery.class){if(ticket!=generation)return;scheduled=false;retry=null;request(app);}};

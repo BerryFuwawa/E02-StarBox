@@ -30,8 +30,18 @@ public final class ConsoleServer implements Closeable {
   if(MessageDigest.isEqual(token.getBytes(StandardCharsets.UTF_8),candidate.getBytes(StandardCharsets.UTF_8))){failedAttempts=0;return 200;}
   if(++failedAttempts>=5){lockedUntil=now+TimeUnit.SECONDS.toNanos(30);return 429;}return 401;
  }
+ static ConsoleServer openAvailable(String host,int port,String token,byte[] page,boolean rootAllowed,CommandRunner runner,boolean allowFallback)throws IOException {
+  return openAvailable(host,port,token,page,rootAllowed,runner,allowFallback,8900,8919);
+ }
+ static ConsoleServer openAvailable(String host,int port,String token,byte[] page,boolean rootAllowed,CommandRunner runner,boolean allowFallback,int first,int last)throws IOException {
+  try{return new ConsoleServer(host,port,token,page,rootAllowed,runner);}catch(BindException occupied){
+   if(!allowFallback){BindException unavailable=new BindException("网页端口不可用，请检查端口和远程配置后重试");unavailable.initCause(occupied);throw unavailable;}
+   for(int alternative=first;alternative<=last;alternative++)try{return new ConsoleServer(host,alternative,token,page,rootAllowed,runner);}catch(BindException unavailable){}
+   throw new BindException("网页端口暂不可用，请稍后重试");
+  }
+ }
  public ConsoleServer(String host,int port,String token,byte[] page,boolean rootAllowed,CommandRunner runner)throws IOException {
-  this.server=new ServerSocket();server.bind(new InetSocketAddress("127.0.0.1",port),8);
+  ServerSocket socket=new ServerSocket();try{socket.bind(new InetSocketAddress("127.0.0.1",port),8);}catch(IOException failure){socket.close();throw failure;}this.server=socket;
   this.authority="127.0.0.1:"+server.getLocalPort();this.token=token;this.page=page;this.rootAllowed=rootAllowed;this.runner=runner;
   try{updateLan(host);}catch(IOException e){server.close();throw e;}
  }
@@ -45,6 +55,7 @@ public final class ConsoleServer implements Closeable {
   lanServer=socket;lanAuthority=next;if(started)listen(socket);
  }
  public synchronized void start(){if(started||closed)return;started=true;listen(server);if(lanServer!=null)listen(lanServer);}
+ boolean acceptRemote(Socket socket){synchronized(clients){if(closed||!started)return false;clients.add(socket);try{workers.execute(()->serve(socket));return true;}catch(RejectedExecutionException unavailable){clients.remove(socket);return false;}}}
  private void listen(ServerSocket listener){Thread t=new Thread(()->{while(!closed&&!listener.isClosed()){try{Socket s=listener.accept();clients.add(s);try{workers.execute(()->serve(s));}catch(RejectedExecutionException e){clients.remove(s);s.close();}}catch(IOException e){if(listener==server&&!closed)close();break;}}},"http-listener");t.setDaemon(true);t.start();}
  private static String line(InputStream in)throws IOException{ByteArrayOutputStream b=new ByteArrayOutputStream();int c;while((c=in.read())!=-1){if(c=='\n')break;if(c!='\r')b.write(c);if(b.size()>8192)throw new IOException("Header too long");}if(c==-1&&b.size()==0)return null;return new String(b.toByteArray(),StandardCharsets.ISO_8859_1);}
  private void serve(Socket socket){try(Socket s=socket){s.setSoTimeout(8000);InputStream in=s.getInputStream();String first=line(in);if(first==null)return;String[] request=first.split(" ");if(request.length!=3){reply(s,400,"text/plain","Bad request");return;}

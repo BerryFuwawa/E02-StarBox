@@ -1,0 +1,27 @@
+E02-Starbox / E02星匣
+
+The combined application containing the AirPlay receiver is distributed under
+GNU GPL version 3. The original E02-Starbox code remains available under the
+MIT terms and copyright notice in LICENSES/MIT-original.txt. This integration
+does not revoke rights already granted for earlier MIT releases.
+
+AirPlay receiver protocol and native bridge:
+  jqssun/android-airplay-server v0.0.36 (GPL-3.0-only)
+  https://github.com/jqssun/android-airplay-server
+  commit a46cca0a6a1274e9e33c0e750f0f1c1eb1d881ea
+  Built on UxPlay and playfair; original notices remain applicable.
+  Native binaries are unmodified ARM64 files from that project's
+  published APK, verified against its GitHub SHA256. See third_party/airplay.
+
+Additional native dependencies include libplist, llhttp, OpenSSL, FFmpeg, Oboe
+and the LLVM C++ runtime. Their individual licenses and copyright notices are
+retained in src/assets/licenses/airplay. No affiliation with Apple is claimed.
+
+CarPlay receiver and integration:
+  DiPlay v0.2.22 (GNU GPL version 3), derived from xcertplay
+  https://github.com/shihabal3amri/DiPlay/tree/v0.2.22
+  Integration changes include connection, audio, projection and navigation.
+  See common, shared, third_party/carplay and src/assets/licenses/carplay.
+  The release includes no personal authentication files.
+
+The original FRP and ZXing notices are in third_party/frp and third_party/zxing.

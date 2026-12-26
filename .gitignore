@@ -11,3 +11,12 @@ __pycache__/
 *.log
 .idea/
 .vscode/
+.gradle/
+.kotlin/
+.cxx/
+local.properties
+starbox/flyme-api.jar
+starbox/jniLibs/*/libstarbox_audio.so
+offline-mfi/
+*.pk8
+*.p7b

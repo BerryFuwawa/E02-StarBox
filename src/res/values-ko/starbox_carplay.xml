@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="clipboard_usage_access">CarPlay 사용 기록 접근</string>
+  <string name="setup_error_auth">CarPlay 인증 정보를 불러올 수 없습니다. 이 앱 위에 CarPlay 전체 빌드를 설치하세요. 앱을 제거하거나 핫스팟을 변경할 필요가 없습니다.</string>
+  <string name="about_diplay">CarPlay 정보</string>
+  <string name="connect_when_diplay_opens">Connect when Starbox starts</string>
+  <string name="diplay">CarPlay</string>
+  <string name="in_carplay_swipe_down_with_three_fingers_to_open_diplay_se">CarPlay에서 세 손가락으로 아래로 쓸어내려 CarPlay 설정을 여세요.</string>
+  <string name="cluster_waiting_for_map">CarPlay · CarPlay 지도를 기다리는 중</string>
+  <string name="request_adb_authorization">CarPlay ADB 승인 요청</string>
+  <string name="adb_enabled_not_approved">ADB가 활성화되어 있지만 이 CarPlay 앱은 아직 승인되지 않았습니다.</string>
+  <string name="settings_car_hotspot_config_description">입력할 필요가 없습니다. 차량 핫스팟 설정을 가져옵니다. 차량에 설정이 없으면 확인 후 CarPlay 정보를 기록하며, 이 핫스팟을 사용하는 기기는 다시 연결해야 할 수 있습니다. Android 11 이상에서는 ADB가 필요하며 Android 8~10에서는 사용할 수 없습니다.</string>
+  <string name="settings_car_hotspot_config_written">이제 차량 핫스팟이 CarPlay 비밀번호를 사용합니다.</string>
+  <string name="settings_car_hotspot_config_dialog_message">차량에 저장된 핫스팟 구성을 읽을 수 없습니다. 계속하면 CarPlay 핫스팟 정보로 덮어씁니다. 핫스팟 이름이 바뀔 수 있고 비밀번호가 교체되며, 연결된 다른 기기에서 비밀번호를 다시 입력해야 합니다.</string>
+  <string name="settings_car_hotspot_config_dialog_save_message">CarPlay 핫스팟 비밀번호를 차량 핫스팟 설정에 기록합니다. 이 핫스팟을 사용하는 기기에서 비밀번호를 다시 입력해야 할 수 있습니다.</string>
+  <string name="wheel_map_zoom_description">BYD 사용자 지정 키를 누르면 계기판에 CarPlay 지도가 표시되는 동안 볼륨 키가 볼륨과 계기판 지도 확대/축소 사이에서 전환됩니다. 통화 중에는 항상 볼륨을 조절합니다. 일부 차량에서는 센터 콘솔 볼륨 키도 같은 신호를 보내므로 확대/축소가 켜져 있을 때 함께 확대/축소됩니다. CarPlay 핸들 키 서비스를 사용합니다. 계기판 메모에는 ADB가 필요합니다.</string>
+  <string name="wheel_key_service_label">CarPlay 핸들 키</string>
+  <string name="side_panel_description">CarPlay를 화면의 3분의 2에 표시하고 나머지 공간에 CarPlay 패널을 표시할 수 있습니다. 가로 화면에서는 조수석 쪽에, 세로 화면에서는 아래쪽에 표시되며, 시계와 배터리(읽을 수 있는 경우)가 포함됩니다. 세션 중 메뉴에서 표시하거나 숨기세요. 다음 연결부터 적용됩니다.</string>
+  <string name="settings_direct_video_output_description">CarPlay 화면을 CarPlay 창 안에 그리는 대신 헤드 유닛의 컴포지터로 바로 보냅니다. 화면 새로고침 주기 약 한 번만큼 지연이 줄어들 수 있습니다. 화면 보정은 적용되지 않습니다. CarPlay를 다시 연결합니다.</string>
+  <string name="settings_interface_size_hint">CarPlay 자체 화면의 텍스트와 컨트롤 크기입니다. 자동으로 설정하면 밀도가 낮은 대형 화면에서 크기가 커집니다. CarPlay에는 영향을 주지 않습니다.</string>
+  <string name="backup_open_description">같은 네트워크에 연결된 휴대전화 브라우저에서 CarPlay 설정을 내보내거나 가져올 수 있도록 QR 코드를 표시합니다. 페이지를 나가면 서비스가 중지됩니다.</string>
+  <string name="backup_import_invalid">이 파일은 CarPlay 설정 백업 파일이 아닙니다.</string>
+  <string name="connection_help_hotspot">차량 핫스팟이 켜져 있고 이름과 비밀번호가 CarPlay 설정과 일치하는지 확인하세요. 가능하면 5 GHz를 사용한 뒤 다시 시도하세요.</string>
+  <string name="connection_help_existing_wifi">헤드 유닛과 iPhone이 같은 Wi-Fi 네트워크에 연결되어 있고, 네트워크 이름과 비밀번호가 CarPlay 설정과 일치하는지 확인한 뒤 다시 시도하세요.</string>
+  <string name="settings_auto_car_hotspot_system_description">DiPlay를 열 때와 무선 연결 전에 저장된 차량 핫스팟을 켭니다. DiPlay에는 Android의 “시스템 설정 수정” 액세스 권한이 필요하며 ADB는 필요하지 않습니다. 차량을 완전히 재시작한 뒤에도 핫스팟을 사용하려면 차량 시동 후 CarPlay 열기도 켜세요. 핫스팟은 자동으로 꺼지지 않습니다.</string>
+  <string name="temporary_system_bars_description">선택 사항: 설정한 손가락 수로 위로 스와이프하면 숨겨진 차량 상태/탐색 표시줄을 5초 동안 표시합니다. 아래로 스와이프하면 계속 CarPlay 설정이 열립니다. 동작이 충돌하는 헤드 유닛에서는 비활성화하세요. 일부 펌웨어에서는 요청이 무시될 수 있습니다.</string>
+  <string name="settings_launcher_bubble_description">헤드 유닛 홈 화면 위에 CarPlay 아이콘을 버블로 표시합니다. 탭하면 CarPlay로 돌아가고 원하는 위치로 드래그할 수 있습니다. CarPlay 화면이 열리면 숨겨지고 화면을 나가면 다시 나타납니다. 길게 눌러 위치를 잠그고 다시 길게 눌러 잠금을 해제하세요. “다른 앱 위에 표시” 권한이 필요합니다.</string>
+  <string name="settings_carplay_same_task_description">BYD DiYou 데스크톱처럼 DiPlay를 카드나 화면 속 화면 창으로 표시하는 런처용 설정입니다. 0.2.11 이전 버전처럼 별도의 전체 화면 대신 CarPlay 창 안에서 CarPlay를 엽니다. 연결을 끊지 않고 다음에 CarPlay 화면을 열 때 적용됩니다.</string>
+</resources>

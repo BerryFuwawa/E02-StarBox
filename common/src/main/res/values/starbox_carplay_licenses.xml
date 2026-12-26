@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="starbox_carplay_licenses">Open-source licenses</string>
+    <string name="starbox_carplay_source">DiPlay source code</string>
+    <string name="starbox_carplay_notices">Third-party notices</string>
+    <string name="starbox_carplay_notice_unavailable">This notice could not be opened.</string>
+</resources>

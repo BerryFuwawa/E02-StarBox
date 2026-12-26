@@ -13,7 +13,14 @@ final class SystemKeepAlive {
     private static ComponentName component(Context c){return new ComponentName(c.getPackageName(),SystemKeepAliveService.class.getName());}
     static boolean requested(Context c){return c.getSharedPreferences("connection",0).getBoolean(CHOICE,false);}
     static boolean automatic(Context c){try{return AuxiliaryRepairChoice.enabled(c.getFilesDir());}catch(java.io.IOException invalid){return false;}}
-    static String state(Context c){return requested(c)?enabled(c)?automatic(c)?SystemKeepAliveService.connected()?RootAccess.wakeReady()?"已启用":"待检测恢复服务":"等待系统绑定":"待启用自动恢复":"授权待恢复":"未启用";}
+    static String state(Context c){
+        if(!requested(c))return "未启用";
+        if(!enabled(c))return "授权待恢复";
+        if(!automatic(c))return "待启用自动恢复";
+        if("version-mismatch".equals(RootAccess.wakeDiagnostic()))return "恢复服务待更新";
+        if(!SystemKeepAliveService.connected())return "等待系统绑定";
+        return RootAccess.wakeReady()?"已启用":"待检测恢复服务";
+    }
     static boolean enabled(Context c){
         try{if(Settings.Secure.getInt(c.getContentResolver(),Settings.Secure.ACCESSIBILITY_ENABLED,0)!=1)return false;
             String list=Settings.Secure.getString(c.getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);

@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+  <string name="connect_when_diplay_opens">Connect when Starbox starts</string>
+  <string name="diplay">CarPlay</string>
+  <string name="cluster_waiting_for_map">CarPlay · CarPlayの地図を待っています</string>
+  <string name="cluster_song_gate_description">カードは車載メディアスタックが一度有効化されるまで表示されません。このスイッチをオンにすると代わりにメディアスタックを有効化し、その間メディア画面が一瞬前面に出てから CarPlay に戻ります。点滅を避けるにはオフにします。変更はすぐに反映されます。</string>
+  <string name="settings_car_hotspot_config_description">ホットスポット情報を手入力する必要はありません。車のホットスポット情報を取り込みます。車に情報がない場合は、確認のうえで CarPlay の情報が書き込まれ、このホットスポットを使用しているデバイスは再接続が必要になることがあります。Android 11 以降ではADBが必要で、Android 8〜10では利用できません。</string>
+  <string name="settings_car_hotspot_config_written">車のホットスポットは CarPlay のパスワードを使用するようになりました。</string>
+  <string name="settings_car_hotspot_config_dialog_message">車に保存されているホットスポット設定を読み取れませんでした。続行すると、CarPlay のホットスポット情報で上書きします。ホットスポットの名前は変わる可能性があり、パスワードは置き換えられます。接続済みの他のデバイスはパスワードを再入力する必要があります。</string>
+  <string name="settings_car_hotspot_config_dialog_generate_message">車のホットスポット設定を読み取れず、CarPlay にも保存された情報がありません。続行すると、車に新しいホットスポット名とパスワードが作成され、他のデバイスは新しいパスワードを入力する必要があります。</string>
+  <string name="settings_car_hotspot_config_dialog_save_message">CarPlay のホットスポットのパスワードが車のホットスポット設定に書き込まれます。このホットスポットを使用しているデバイスは、パスワードの再入力が必要になる場合があります。</string>
+  <string name="settings_car_hotspot_config_failed">CarPlay は車のホットスポット設定を書き込めませんでした。名前とパスワードは変更されていません。</string>
+  <string name="settings_ambient_car_rhythm_description">CarPlay の音楽再生中は、車両純正のアンビエントライト音楽リズムが動作し、色と効果は車両のアンビエントライトメニューの設定に従います（そこで音楽リズムをオンにしてください）。その間、CarPlay はライトを制御しません。オンにするときに確認します。車両のネットワーク ADB は、ヘッドユニットが CarPlay 自身によるリズムの開始を許可しない場合にのみ必要です。</string>
+  <string name="settings_ambient_car_rhythm_unavailable">車両の音楽リズムは使用できません。CarPlay 自身では開始できず、さらに CarPlay のネットワーク ADB アクセス、またはヘッドユニットのオーディオサービス呼び出しがありません。何も保存されていません。</string>
+  <string name="settings_auto_car_hotspot_system_description">CarPlay を開いたときとワイヤレス接続の前に、保存済みの車のホットスポットをオンにします。Android の「システム設定の変更」へのアクセスが必要です。ADB は不要です。完全に再起動した後もホットスポットを使うには、車の起動後に CarPlay を開く設定もオンにしてください。ホットスポットは自動ではオフになりません。</string>
+  <string name="settings_write_settings_missing">「システム設定の変更」へのアクセスがまだ許可されていません。CarPlay がホットスポットをオンにできるよう許可してください。</string>
+  <string name="settings_launcher_bubble_description">車載機のホーム画面に CarPlay のアイコンをバブルとして表示します。タップすると CarPlay に戻り、ドラッグでどこへでも移動できます。CarPlay の画面を開くと隠れ、離れると再び表示されます。長押しで位置をロックし、もう一度長押しで解除します。「他のアプリの上に重ねて表示」が必要です。</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf8'?>
+<resources>
+    <string name="starbox_offline_pairing_import">导入离线配对资料</string>
+    <string name="starbox_offline_pairing_replace">更换离线配对资料</string>
+    <string name="starbox_offline_pairing_confirm">更换当前离线配对资料？</string>
+    <string name="starbox_offline_pairing_confirm_description">新资料通过校验后会替换当前资料。校验失败时仍可使用原资料。</string>
+    <string name="starbox_offline_pairing_help">选择同时含有 identity.pk8 和 certificate.p7b 的本地文件夹。</string>
+    <string name="starbox_offline_pairing_missing">请先导入离线配对资料，再连接 iPhone。</string>
+    <string name="starbox_offline_pairing_unreadable">无法加载离线配对资料，请重新导入完整资料。</string>
+    <string name="starbox_offline_pairing_saved">配对资料已保存，现在可以连接 iPhone。</string>
+    <string name="starbox_offline_pairing_failed">导入失败，请确认两份文件齐全且相互匹配。</string>
+    <string name="starbox_offline_pairing_files_missing">文件夹中的配对资料不完整，请确认两份文件已放好。</string>
+    <string name="starbox_offline_pairing_busy">请先结束当前 CarPlay 连接，再导入配对资料。</string>
+    <string name="starbox_offline_pairing_storage_unavailable">暂时无法打开车机存储，请稍后重试。</string>
+    <string name="starbox_offline_pairing_local_title">从车机文件夹导入</string>
+    <string name="starbox_offline_pairing_local_description">把 identity.pk8 和 certificate.p7b 的临时副本放到下方文件夹，再点击导入。导入成功后请移走两份副本。\n\n%1$s</string>
+    <string name="starbox_offline_pairing_local_button">导入此文件夹</string>
+</resources>

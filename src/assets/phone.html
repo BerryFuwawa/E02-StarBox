@@ -2,14 +2,58 @@
 <style>:root{color-scheme:dark;font:16px system-ui,sans-serif;background:#14181e;color:#e9edf3}*{box-sizing:border-box}body{margin:0 auto;max-width:680px;padding:24px 18px}h1{font-size:23px;margin:0 0 8px}h2{font-size:19px;margin:0 0 16px}.muted{color:#a8b3c4;font-size:14px;line-height:1.6}.card{background:#202630;border:1px solid #343d4a;border-radius:14px;padding:20px;margin-top:18px}button,input,textarea{font:inherit;border-radius:8px}button{border:1px solid #455266;background:#303b4b;color:#eff6ff;padding:13px 16px;min-height:48px;cursor:pointer}button.primary{background:#99c8e4;color:#17212a;border-color:#99c8e4}button:disabled{opacity:.4;cursor:wait}input,textarea{width:100%;background:#171d26;color:#edf1f7;border:1px solid #4c5a6d;padding:13px;outline:none}input:focus,textarea:focus{border-color:#99c8e4}textarea{resize:vertical;min-height:120px;line-height:1.6}#pin{font-size:26px;letter-spacing:8px;text-align:center;margin:6px 0 16px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.row button{flex:1}#feedback{position:sticky;top:0;z-index:2;padding:12px 0;background:#14181eee;min-height:46px;color:#b7d9ed}#receive{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;user-select:text;background:#171d26;padding:14px;border-radius:8px;min-height:72px}label{display:block;margin:12px 0 8px}#target{color:#b7d9ed}#disconnect{width:100%;margin-top:20px}small{color:#9eacbf}button:focus-visible{outline:2px solid #99c8e4;outline-offset:3px}</style>
 <h1>E02星匣</h1><div class="muted">手机助手 · 输入与剪贴板</div><div id="feedback" role="status" aria-live="polite">连接车机后，可发送文字和接收复制内容。</div>
 <section class="card" id="pair"><h2>连接你的车机</h2><label for="pin">输入车机显示的四位连接码</label><input id="pin" type="text" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}"><button id="connect" class="primary" style="width:100%">连接</button><p class="muted">手机与车机需要处于可互通的局域网。连接码有效期为 10 分钟。</p></section>
-<main id="app" hidden><section class="card"><h2>发送到车机</h2><div id="target">当前目标：未选择输入框</div><label for="send">输入或长按粘贴内容</label><textarea id="send" maxlength="65536" placeholder="Token、穿透密钥或配置内容"></textarea><small id="count">0 字符</small><div class="row"><button id="paste" class="primary" disabled>粘贴到焦点</button><button id="clip">发送到车机剪贴板</button></div><p class="muted">填写输入框仅支持星匣。向 EVCC 输入时，先发送到车机剪贴板，再在 EVCC 中粘贴。</p></section>
+<main id="app" hidden><section class="card"><h2>发送到车机</h2><div id="target">当前目标：未选择输入框</div><label for="send">输入或长按粘贴内容</label><textarea id="send" maxlength="65536" placeholder="Token、穿透密钥或配置内容"></textarea><small id="count">0 字符</small><div class="row"><button id="paste" class="primary" disabled>粘贴到焦点</button><button id="clip">发送到车机剪贴板</button></div><div class="row"><button id="openBackup">打开设置备份</button><input id="backupFile" type="file" accept=".json,application/json" hidden></div><p class="muted">填写输入框仅支持星匣。向 EVCC 输入时，先发送到车机剪贴板，再在 EVCC 中粘贴。</p></section>
+<section class="card" id="backupCard" hidden><h2>车机设置备份</h2><button id="downloadBackup" class="primary">下载设置备份</button></section>
+<section class="card" id="recoveryCard" hidden><h2>星匣恢复包</h2><p class="muted">包含安装包和设置。下载后请在手机文件中留存。</p><a id="recoveryDownload" rel="noreferrer" download="E02-Starbox-Recovery.zip" style="display:inline-flex;align-items:center;min-height:48px;padding:0 16px;background:#99c8e4;color:#17212a;border-radius:8px;text-decoration:none">下载恢复包</a></section>
 <section class="card"><h2>接收车机复制内容</h2><div class="muted" id="receivedInfo">车机复制后，内容会显示在这里。</div><pre id="receive">暂未收到内容</pre><div class="row"><button id="reveal" hidden>显示内容</button><button id="copy" disabled>复制到手机</button><button id="select" disabled>选中文本</button></div><p class="muted">一键复制不可用时，点选中文本，再长按复制。其他应用的复制回传需在星匣设置中开启。</p></section><button id="disconnect">断开连接</button></main>
 <script>
 const el=id=>document.getElementById(id);let session=sessionStorage.getItem('starboxSession')||'',revision=-1,received='',secret=false,revealed=false,connected=false,generation=0,targetLabel='未选择输入框';
+let settingsBackup='';
 function message(s){el('feedback').textContent=s}async function request(path,method='GET',body){const response=await fetch(path,{method,headers:{'X-Starbox-Session':session,'X-Starbox-Target':encodeURIComponent(targetLabel),...(body!==undefined?{'Content-Type':'text/plain;charset=UTF-8'}:{})},body,cache:'no-store'});const text=await response.text();let data;try{data=JSON.parse(text)}catch(e){data={error:text}}if(!response.ok){const error=Error(data.error||'操作失败');error.status=response.status;throw error}return data}
-function unpair(msg){generation++;connected=false;session='';sessionStorage.removeItem('starboxSession');el('app').hidden=true;el('pair').hidden=false;received='';el('receive').textContent='暂未收到内容';el('send').value='';el('count').textContent='0 字符';message(msg)}
+function unpair(msg){generation++;connected=false;session='';sessionStorage.removeItem('starboxSession');el('app').hidden=true;el('pair').hidden=false;received='';updateBackup('');updateRecovery('');el('receive').textContent='暂未收到内容';el('send').value='';el('count').textContent='0 字符';message(msg)}
 function showReceived(){el('receive').textContent=received?(secret&&!revealed?'敏感内容已遮罩 · 点击显示内容':received):'暂未收到内容';el('reveal').hidden=!received||!secret;el('reveal').textContent=revealed?'隐藏内容':'显示内容';el('copy').disabled=el('select').disabled=!received}
-function apply(s){const changed=s.revision!==revision;revision=s.revision;const available=s.focus!=='未选择输入框';targetLabel=s.focus;el('target').textContent='当前目标：'+s.focus;el('paste').disabled=!available;if(s.clipboard!==received||s.sensitive!==secret){received=s.clipboard;secret=s.sensitive;revealed=false;showReceived();el('receivedInfo').textContent=received?'已收到 '+received.length+' 字符':'车机复制后，内容会显示在这里。'}if(changed&&s.result)message(s.result)}
+function apply(s){const changed=s.revision!==revision;revision=s.revision;const available=s.focus!=='未选择输入框';targetLabel=s.focus;el('target').textContent='当前目标：'+s.focus;el('paste').disabled=!available;updateBackup(s.settingsBackup||'');updateRecovery(s.recoveryLink||'');if(s.clipboard!==received||s.sensitive!==secret){received=s.clipboard;secret=s.sensitive;revealed=false;showReceived();el('receivedInfo').textContent=received?'已收到 '+received.length+' 字符':'车机复制后，内容会显示在这里。'}if(changed&&s.result)message(s.result)}
+function updateRecovery(path){
+  const link=el('recoveryDownload');
+  const ready=/^\/api\/recovery-archive\/[a-f0-9]{64}$/.test(path);
+  el('recoveryCard').hidden=!ready;
+  if(ready)link.setAttribute('href',path);else link.removeAttribute('href');
+}
+function updateBackup(backup){
+  settingsBackup=backup;
+  el('backupCard').hidden=!backup;
+}
+el('downloadBackup').onclick=()=>{
+  if(!settingsBackup)return;
+  const url=URL.createObjectURL(new Blob([settingsBackup+'\n'],{type:'application/json'}));
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='星匣设置备份.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+};
+el('openBackup').onclick=()=>el('backupFile').click();
+el('backupFile').onchange=async()=>{
+  const input=el('backupFile');
+  const file=input.files[0];
+  input.value='';
+  if(!file)return;
+  const selectedGeneration=generation;
+  try{
+    if(file.size>8192)throw new Error();
+    const text=await file.text();
+    if(selectedGeneration!==generation)return;
+    const backup=JSON.parse(text);
+    if(!backup||typeof backup!=='object'||Array.isArray(backup))throw new Error();
+    el('send').value=text;
+    el('send').oninput();
+    message('已打开文件。请在车机点选恢复输入框，再点击「粘贴到焦点」。');
+  }catch(e){
+    if(selectedGeneration===generation)message('无法打开，请选择星匣设置备份 JSON 文件。');
+  }
+};
 async function events(myGeneration){while(connected&&myGeneration===generation){try{const s=await request('/api/events?since='+revision);if(myGeneration!==generation)return;apply(s);if(el('feedback').textContent.startsWith('连接中断'))message('已重新连接车机')}catch(e){if(myGeneration!==generation)return;if(e.status===401){unpair('连接已失效，请输入新的连接码');return}message('连接中断，正在重连；请确认仍在同一网络。');await new Promise(r=>setTimeout(r,3000))}}}
 function activate(){connected=true;revision=-1;el('pair').hidden=true;el('app').hidden=false;message('已连接 · 在车机点选输入框即可填写');events(++generation)}
 el('connect').onclick=async()=>{const pin=el('pin').value;if(!/^\d{4}$/.test(pin)){message('请输入四位数字连接码');return}el('connect').disabled=true;try{const s=await request('/api/pair','POST',pin);session=s.session;sessionStorage.setItem('starboxSession',session);el('pin').value='';activate()}catch(e){message(e.message)}finally{el('connect').disabled=false}};
